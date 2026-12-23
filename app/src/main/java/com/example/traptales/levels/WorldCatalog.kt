@@ -1,0 +1,165 @@
+package com.example.traptales.levels
+
+import androidx.compose.ui.graphics.Color
+import com.example.traptales.assets.Biome
+
+/**
+ * Defines the 5 visually distinct, minimalist Level Devil-inspired worlds.
+ * Each world pairs a calm, uncluttered backdrop with a sharp high-contrast dark-ink silhouette palette.
+ */
+data class WorldInfo(
+  val id: Int,
+  val name: String,
+  val shortName: String,
+  val tagline: String,
+  val biome: Biome,
+  val stageIds: List<Int>,
+  val palette: LevelPalette,
+)
+
+object WorldCatalog {
+  val worlds: List<WorldInfo> = listOf(
+    WorldInfo(
+      id = 1,
+      name = "LEARNING",
+      shortName = "W1",
+      tagline = "THE TRAPS",
+      biome = Biome.MEADOW,
+      stageIds = listOf(1, 2, 3),
+      palette = LevelPalette(
+        skyTop = Color(0xFFF3C68F),
+        skyBottom = Color(0xFFEBAC72),
+        hillFar = Color(0xFFD9985E),
+        hillNear = Color(0xFFC9874E),
+        cloudTint = Color(0xFFFFE6C7),
+        isChamber = true,
+        blockFill = Color(0xFF3E2326),
+        blockRim = Color(0xFF5D373B),
+        hazardColor = Color(0xFFCF2E43),
+        accentColor = Color(0xFFFFD43B),
+      ),
+    ),
+    WorldInfo(
+      id = 2,
+      name = "FLOORS",
+      shortName = "W2",
+      tagline = "UNEXPECTED",
+      biome = Biome.RUINS,
+      stageIds = listOf(4, 5, 6),
+      palette = LevelPalette(
+        skyTop = Color(0xFFEDA898),
+        skyBottom = Color(0xFFE08C7B),
+        hillFar = Color(0xFFCC7867),
+        hillNear = Color(0xFFB86555),
+        cloudTint = Color(0xFFFFDDD4),
+        isChamber = true,
+        blockFill = Color(0xFF361E2C),
+        blockRim = Color(0xFF543046),
+        hazardColor = Color(0xFFD6294F),
+        accentColor = Color(0xFFFFDC66),
+      ),
+    ),
+    WorldInfo(
+      id = 3,
+      name = "FAKE SAFE",
+      shortName = "W3",
+      tagline = "TRUST NOTHING",
+      biome = Biome.RUINS,
+      stageIds = listOf(7, 8, 9),
+      palette = LevelPalette(
+        skyTop = Color(0xFFB2E2D6),
+        skyBottom = Color(0xFF93CFC1),
+        hillFar = Color(0xFF7CBAB0),
+        hillNear = Color(0xFF68A69C),
+        cloudTint = Color(0xFFE4FAF5),
+        isChamber = true,
+        blockFill = Color(0xFF1A363A),
+        blockRim = Color(0xFF2B5258),
+        hazardColor = Color(0xFFE03E45),
+        accentColor = Color(0xFFFFCE47),
+      ),
+    ),
+    WorldInfo(
+      id = 4,
+      name = "MOVING",
+      shortName = "W4",
+      tagline = "FAST & SLY",
+      biome = Biome.CITADEL,
+      stageIds = listOf(10, 11, 12),
+      palette = LevelPalette(
+        skyTop = Color(0xFFBBC9E3),
+        skyBottom = Color(0xFF9EB0D1),
+        hillFar = Color(0xFF889CBF),
+        hillNear = Color(0xFF7388AD),
+        cloudTint = Color(0xFFE6EEFC),
+        isChamber = true,
+        blockFill = Color(0xFF1D243C),
+        blockRim = Color(0xFF323C61),
+        hazardColor = Color(0xFFE63956),
+        accentColor = Color(0xFFFFD84D),
+      ),
+    ),
+    WorldInfo(
+      id = 5,
+      name = "ADVANCED",
+      shortName = "W5",
+      tagline = "PURE TROLL",
+      biome = Biome.CITADEL,
+      stageIds = listOf(13, 14, 15),
+      palette = LevelPalette(
+        skyTop = Color(0xFFECD892),
+        skyBottom = Color(0xFFDEC371),
+        hillFar = Color(0xFFCBB05D),
+        hillNear = Color(0xFFB89B49),
+        cloudTint = Color(0xFFFFF3C7),
+        isChamber = true,
+        blockFill = Color(0xFF282026),
+        blockRim = Color(0xFF443742),
+        hazardColor = Color(0xFFD62246),
+        accentColor = Color(0xFF56E0F5),
+      ),
+    ),
+    WorldInfo(
+      id = 6,
+      name = "MINDGAMES",
+      shortName = "W6",
+      tagline = "TWICE TRICKED",
+      biome = Biome.RUINS,
+      stageIds = listOf(16, 17, 18),
+      palette = LevelPalette(
+        skyTop = Color(0xFFD6BFD0),
+        skyBottom = Color(0xFFC1A3BA),
+        hillFar = Color(0xFFA88AA2),
+        hillNear = Color(0xFF93758D),
+        cloudTint = Color(0xFFF3E7F0),
+        isChamber = true,
+        blockFill = Color(0xFF2D1D2F),
+        blockRim = Color(0xFF4B314E),
+        hazardColor = Color(0xFFD92659),
+        accentColor = Color(0xFFFFD43B),
+      ),
+    ),
+    WorldInfo(
+      id = 7,
+      name = "MASTER",
+      shortName = "W7",
+      tagline = "FINAL GAUNTLET",
+      biome = Biome.CITADEL,
+      stageIds = listOf(19, 20, 21),
+      palette = LevelPalette(
+        skyTop = Color(0xFFE3BFA2),
+        skyBottom = Color(0xFFD2A37F),
+        hillFar = Color(0xFFBC8A66),
+        hillNear = Color(0xFFA67452),
+        cloudTint = Color(0xFFFFEAD8),
+        isChamber = true,
+        blockFill = Color(0xFF211722),
+        blockRim = Color(0xFF3E2D40),
+        hazardColor = Color(0xFFE02446),
+        accentColor = Color(0xFF4CDDF7),
+      ),
+    ),
+  )
+
+  fun byId(worldId: Int): WorldInfo = worlds.firstOrNull { it.id == worldId } ?: worlds.first()
+}

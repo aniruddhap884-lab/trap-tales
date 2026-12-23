@@ -1,0 +1,6 @@
+{
+  "name": "Trap Tales",
+  "description": "Colorful 2D pixel-art troll platformer with sneaky hidden traps, fake platforms, switches, checkpoints, chiptune audio, and 3 playable levels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
