@@ -235,6 +235,12 @@ class TrapTalesGeometryValidationTest {
     }
     for (sp in lvl.springs) {
       checkStandingProp("Spring(id=${sp.id})", sp.x, sp.y)
+      if (sp.scootOnApproachX != 0f) {
+        checkStandingProp("Spring(id=${sp.id},scoot)", sp.x + sp.scootOnApproachX, sp.y)
+      }
+      if (sp.movesDoorToX != null && sp.movesDoorToY != null) {
+        checkStandingProp("FinishDoor(movedBySpring=${sp.id})", sp.movesDoorToX, sp.movesDoorToY)
+      }
     }
     for (d in lvl.decor) {
       checkStandingProp("Decor(${d.kind})", d.x, d.y)
@@ -367,18 +373,30 @@ class TrapTalesGeometryValidationTest {
     for (jt in lvl.jumpToggle) {
       surfaces.add(SurfaceSpan(jt.x, jt.x + jt.width, jt.y, kind = "JUMPTOGGLE_${jt.id}"))
     }
+    for (fs in lvl.fakeSafe) {
+      if (fs.onlyFakeAfterCheckpoint) {
+        surfaces.add(SurfaceSpan(fs.x, fs.x + fs.width, fs.y, kind = "FAKECP_${fs.id}"))
+      } else if (fs.disarmedBySwitchId != null) {
+        surfaces.add(SurfaceSpan(fs.x, fs.x + fs.width, fs.y, kind = "FAKEDIS_${fs.disarmedBySwitchId}_${fs.id}"))
+      }
+    }
     for (mp in lvl.moving) {
-      val minX = min(mp.startX, mp.endX)
-      val maxX = max(mp.startX, mp.endX) + mp.width
-      val minY = min(mp.startY, mp.endY)
-      val maxY = max(mp.startY, mp.endY)
-      surfaces.add(SurfaceSpan(minX, maxX, mp.startY, kind = "MOVING_${mp.id}_S"))
-      surfaces.add(SurfaceSpan(minX, maxX, mp.endY, kind = "MOVING_${mp.id}_E"))
-      if (abs(minY - maxY) > 0.2f) {
-        var yy = minY
-        while (yy <= maxY) {
-          surfaces.add(SurfaceSpan(minX, maxX, yy, kind = "MOVING_${mp.id}_M"))
-          yy += 1.5f
+      if (mp.onlyMovesWhenSwitchId != null) {
+        surfaces.add(SurfaceSpan(mp.startX, mp.startX + mp.width, mp.startY, kind = "MOVING_${mp.id}_S"))
+        surfaces.add(SurfaceSpan(mp.endX, mp.endX + mp.width, mp.endY, kind = "MOVING_${mp.id}_E"))
+      } else {
+        val minX = min(mp.startX, mp.endX)
+        val maxX = max(mp.startX, mp.endX) + mp.width
+        val minY = min(mp.startY, mp.endY)
+        val maxY = max(mp.startY, mp.endY)
+        surfaces.add(SurfaceSpan(minX, maxX, mp.startY, kind = "MOVING_${mp.id}_S"))
+        surfaces.add(SurfaceSpan(minX, maxX, mp.endY, kind = "MOVING_${mp.id}_E"))
+        if (abs(minY - maxY) > 0.2f) {
+          var yy = minY
+          while (yy <= maxY) {
+            surfaces.add(SurfaceSpan(minX, maxX, yy, kind = "MOVING_${mp.id}_M"))
+            yy += 1.5f
+          }
         }
       }
     }
@@ -408,7 +426,23 @@ class TrapTalesGeometryValidationTest {
       }
     }
 
-    fun canReach(from: SurfaceSpan, to: SurfaceSpan, openedGateIds: Set<Int>): Boolean {
+    fun isSwitchPressed(mask: Long, swId: Int?): Boolean {
+      if (swId == null) return true
+      val idx = lvl.switches.indexOfFirst { it.id == swId }
+      return idx >= 0 && (mask and (1L shl idx)) != 0L
+    }
+
+    fun canStepOn(s: SurfaceSpan, mask: Long): Boolean {
+      if (s.kind.startsWith("FAKEDIS_")) {
+        val swId = s.kind.removePrefix("FAKEDIS_").substringBefore("_").toIntOrNull()
+        return isSwitchPressed(mask, swId)
+      }
+      return true
+    }
+
+    fun canReach(from: SurfaceSpan, to: SurfaceSpan, openedGateIds: Set<Int>, mask: Long): Boolean {
+      if (!canStepOn(to, mask)) return false
+
       val dxGap = when {
         to.x1 > from.x2 -> to.x1 - from.x2
         from.x1 > to.x2 -> from.x1 - to.x2
@@ -419,7 +453,9 @@ class TrapTalesGeometryValidationTest {
       if (from.kind.startsWith("MOVING_") && to.kind.startsWith("MOVING_") &&
         from.kind.substringBeforeLast("_") == to.kind.substringBeforeLast("_")
       ) {
-        return true
+        val mpId = from.kind.removePrefix("MOVING_").substringBeforeLast("_").toIntOrNull()
+        val mp = lvl.moving.firstOrNull { it.id == mpId }
+        if (mp == null || isSwitchPressed(mask, mp.onlyMovesWhenSwitchId)) return true
       }
       if (from.kind.startsWith("REACTIVE_") && to.kind.startsWith("REACTIVE_") &&
         from.kind.substringBeforeLast("_") == to.kind.substringBeforeLast("_")
@@ -440,9 +476,18 @@ class TrapTalesGeometryValidationTest {
       }
       if (hasLowGravity) bestUpReach = 5.3f
       if (hasHighGravity) bestUpReach = 1.9f
+      for (si in lvl.switches.indices) {
+        val sw = lvl.switches[si]
+        if ((mask and (1L shl si)) != 0L && sw.triggersEnvTwist == EnvTwist.LOW_GRAVITY) {
+          bestUpReach = 5.3f
+        }
+      }
 
       for (sp in lvl.springs) {
-        if (abs((sp.y + 1f) - from.y) < 0.2f && sp.x + 0.9f >= from.x1 && sp.x + 0.1f <= from.x2) {
+        val sx = sp.x + sp.scootOnApproachX
+        val hitBase = abs((sp.y + 1f) - from.y) < 0.2f && sp.x + 0.9f >= from.x1 && sp.x + 0.1f <= from.x2
+        val hitScoot = sp.scootOnApproachX != 0f && abs((sp.y + 1f) - from.y) < 0.2f && sx + 0.9f >= from.x1 && sx + 0.1f <= from.x2
+        if (hitBase || hitScoot) {
           val springHeight = (sp.bounceSpeed * sp.bounceSpeed) / (2f * 38.5f)
           bestUpReach = max(bestUpReach, springHeight - 0.15f)
         }
@@ -525,13 +570,13 @@ class TrapTalesGeometryValidationTest {
       return abs(s.y - (ty + 1f)) < 0.25f && tx + 0.5f in (s.x1 - 0.4f)..(s.x2 + 0.4f)
     }
 
-    val revealedBit = 1 shl 28
-    val unlockedExtraBit = 1 shl 29
-    val initialMask = (if (door.hiddenUntilDecoyId == null) revealedBit else 0) or
-      (if (door.unlocked) unlockedExtraBit else 0)
+    val revealedBit = 1L shl 58
+    val unlockedExtraBit = 1L shl 59
+    val initialMask = (if (door.hiddenUntilDecoyId == null) revealedBit else 0L) or
+      (if (door.unlocked) unlockedExtraBit else 0L)
 
-    val visited = HashSet<Pair<Int, Int>>()
-    val queue = ArrayDeque<Pair<Int, Int>>()
+    val visited = HashSet<Pair<Int, Long>>()
+    val queue = ArrayDeque<Pair<Int, Long>>()
     queue.add(startIdx to initialMask)
     visited.add(startIdx to initialMask)
 
@@ -541,68 +586,124 @@ class TrapTalesGeometryValidationTest {
       val (curIdx, mask) = queue.removeFirst()
       val cur = surfaces[curIdx]
 
+      var nextMask = mask
+      lvl.switches.forEachIndexed { i, sw ->
+        val reqMet = isSwitchPressed(nextMask, sw.requiresSwitchId)
+        val hasToggles = sw.togglesGateIds.isNotEmpty()
+        val isSafeSwitch = !sw.locksDoor && sw.resetsSwitchIds.isEmpty() && (sw.closesGateIds.isEmpty() || hasToggles)
+        if (reqMet && isSafeSwitch && surfaceContainsTarget(cur, sw.x, sw.y)) {
+          nextMask = nextMask or (1L shl i)
+          if (sw.revealsHiddenDoor) nextMask = nextMask or revealedBit
+          if (sw.unlocksDoor || door.requiredSwitchId == sw.id) nextMask = nextMask or unlockedExtraBit
+        }
+      }
+      lvl.springs.forEachIndexed { i, sp ->
+        if (i < 10 && (surfaceContainsTarget(cur, sp.x + sp.scootOnApproachX, sp.y) ||
+            surfaceContainsTarget(cur, sp.x, sp.y))
+        ) {
+          nextMask = nextMask or (1L shl (40 + i))
+        }
+      }
+      lvl.checkpoints.forEachIndexed { i, cp ->
+        if (i < 8 && surfaceContainsTarget(cur, cp.baseX, cp.baseY)) {
+          nextMask = nextMask or (1L shl (50 + i))
+        }
+      }
+      for (dd in lvl.decoyDoors) {
+        if (surfaceContainsTarget(cur, dd.baseX, dd.baseY)) {
+          if (door.hiddenUntilDecoyId == dd.id) nextMask = nextMask or revealedBit
+          dd.triggersSwitchId?.let { swId ->
+            val si = lvl.switches.indexOfFirst { it.id == swId }
+            if (si >= 0) {
+              nextMask = nextMask or (1L shl si)
+              if (lvl.switches[si].unlocksDoor || door.requiredSwitchId == swId) nextMask = nextMask or unlockedExtraBit
+            }
+          }
+        }
+      }
+      lvl.routeZones.forEachIndexed { i, rz ->
+        if (i < 18 && cur.x2 > rz.xMin && cur.x1 < rz.xMax && (cur.y - 0.5f) in rz.yMin..rz.yMax) {
+          val cpActive = lvl.checkpoints.indices.any { ci -> ci < 8 && (nextMask and (1L shl (50 + ci))) != 0L }
+          if (rz.onlyBeforeCheckpoint && cpActive) return@forEachIndexed
+          if (rz.onlyAfterCheckpoint && !cpActive) return@forEachIndexed
+          val reqMet = rz.requiresRouteId == null || lvl.routeZones.indexOfFirst { it.id == rz.requiresRouteId }.let { ri ->
+            ri in 0..17 && (nextMask and (1L shl (20 + ri))) != 0L
+          }
+          val groupTaken = rz.mutuallyExclusiveGroup != null && lvl.routeZones.withIndex().any { (oi, other) ->
+            oi in 0..17 && other.mutuallyExclusiveGroup == rz.mutuallyExclusiveGroup &&
+              (nextMask and (1L shl (20 + oi))) != 0L && other.id != rz.id
+          }
+          val isSafeRoute = !rz.locksDoor && rz.closesGateIds.isEmpty() && rz.armsRusherIds.isEmpty()
+          if (reqMet && !groupTaken && isSafeRoute) {
+            nextMask = nextMask or (1L shl (20 + i))
+            if (rz.revealsDoor) nextMask = nextMask or revealedBit
+            if (rz.unlocksDoor) nextMask = nextMask or unlockedExtraBit
+          }
+        }
+      }
+
       val openedGates = HashSet<Int>()
       lvl.gates.forEach { if (it.open) openedGates.add(it.id) }
       lvl.switches.forEachIndexed { i, sw ->
-        if ((mask and (1 shl i)) != 0) {
+        if ((nextMask and (1L shl i)) != 0L) {
           if (sw.targetGateId >= 0) openedGates.add(sw.targetGateId)
           sw.closesGateIds.forEach { openedGates.remove(it) }
+          sw.togglesGateIds.forEach { gid ->
+            if (!openedGates.add(gid)) openedGates.remove(gid)
+          }
+        }
+      }
+      lvl.springs.forEachIndexed { i, sp ->
+        if (i < 10 && (nextMask and (1L shl (40 + i))) != 0L) {
+          sp.opensGateIds.forEach { openedGates.add(it) }
+          sp.closesGateIds.forEach { openedGates.remove(it) }
+        }
+      }
+      lvl.routeZones.forEachIndexed { i, rz ->
+        if (i < 18 && (nextMask and (1L shl (20 + i))) != 0L) {
+          rz.opensGateIds.forEach { openedGates.add(it) }
+          rz.closesGateIds.forEach { openedGates.remove(it) }
+          rz.togglesGateIds.forEach { gid ->
+            if (!openedGates.add(gid)) openedGates.remove(gid)
+          }
         }
       }
 
       var targetDoorX = defaultFinalDoorX
       var targetDoorY = defaultFinalDoorY
       lvl.switches.forEachIndexed { i, sw ->
-        if ((mask and (1 shl i)) != 0 && sw.movesDoorToX != null && sw.movesDoorToY != null) {
+        if ((nextMask and (1L shl i)) != 0L && sw.movesDoorToX != null && sw.movesDoorToY != null) {
           targetDoorX = sw.movesDoorToX
           targetDoorY = sw.movesDoorToY
         }
       }
-      for (rz in lvl.routeZones) {
-        if (rz.movesDoorToX != null && rz.movesDoorToY != null &&
-          cur.x2 > rz.xMin && cur.x1 < rz.xMax && (cur.y - 0.5f) in rz.yMin..rz.yMax
-        ) {
+      lvl.springs.forEachIndexed { i, sp ->
+        if (i < 10 && (nextMask and (1L shl (40 + i))) != 0L && sp.movesDoorToX != null && sp.movesDoorToY != null) {
+          targetDoorX = sp.movesDoorToX
+          targetDoorY = sp.movesDoorToY
+        }
+      }
+      lvl.routeZones.forEachIndexed { i, rz ->
+        if (i < 18 && (nextMask and (1L shl (20 + i))) != 0L && rz.movesDoorToX != null && rz.movesDoorToY != null) {
           targetDoorX = rz.movesDoorToX
           targetDoorY = rz.movesDoorToY
         }
       }
-
-      var nextMask = mask
-      lvl.switches.forEachIndexed { i, sw ->
-        // Skip bait switches that lock the door or close gates in auto-press
-        if (!sw.locksDoor && sw.closesGateIds.isEmpty() && surfaceContainsTarget(cur, sw.x, sw.y)) {
-          nextMask = nextMask or (1 shl i)
-          if (sw.revealsHiddenDoor) nextMask = nextMask or revealedBit
-          if (door.requiredSwitchId == sw.id) nextMask = nextMask or unlockedExtraBit
+      lvl.checkpoints.forEachIndexed { i, cp ->
+        if (i < 8 && (nextMask and (1L shl (50 + i))) != 0L && cp.movesDoorToX != null && cp.movesDoorToY != null) {
+          targetDoorX = cp.movesDoorToX
+          targetDoorY = cp.movesDoorToY
         }
       }
       for (dd in lvl.decoyDoors) {
-        if (surfaceContainsTarget(cur, dd.baseX, dd.baseY)) {
-          if (door.hiddenUntilDecoyId == dd.id) nextMask = nextMask or revealedBit
-          if (dd.behavior == DecoyDoorBehavior.SWAP_WITH_REAL) {
-            targetDoorX = dd.baseX
-            targetDoorY = dd.baseY
-          }
-          dd.triggersSwitchId?.let { swId ->
-            val si = lvl.switches.indexOfFirst { it.id == swId }
-            if (si >= 0) {
-              nextMask = nextMask or (1 shl si)
-              if (door.requiredSwitchId == swId) nextMask = nextMask or unlockedExtraBit
-            }
-          }
-        }
-      }
-      for (rz in lvl.routeZones) {
-        if (cur.x2 > rz.xMin && cur.x1 < rz.xMax && (cur.y - 0.5f) in rz.yMin..rz.yMax) {
-          if (rz.revealsDoor) nextMask = nextMask or revealedBit
-          if (rz.unlocksDoor) nextMask = nextMask or unlockedExtraBit
-          rz.opensGateIds.forEach { openedGates.add(it) }
-          rz.closesGateIds.forEach { openedGates.remove(it) }
+        if (dd.behavior == DecoyDoorBehavior.SWAP_WITH_REAL && surfaceContainsTarget(cur, dd.baseX, dd.baseY)) {
+          targetDoorX = dd.baseX
+          targetDoorY = dd.baseY
         }
       }
 
-      val revealedNow = (nextMask and revealedBit) != 0
-      val doorUnlockedNow = (nextMask and unlockedExtraBit) != 0
+      val revealedNow = (nextMask and revealedBit) != 0L
+      val doorUnlockedNow = (nextMask and unlockedExtraBit) != 0L
 
       if (doorUnlockedNow && revealedNow && surfaceContainsTarget(cur, targetDoorX, targetDoorY)) {
         reachedDoor = true
@@ -615,7 +716,7 @@ class TrapTalesGeometryValidationTest {
       for (nxtIdx in surfaces.indices) {
         if (nxtIdx == curIdx) continue
         if ((nxtIdx to nextMask) in visited) continue
-        if (canReach(cur, surfaces[nxtIdx], openedGates)) {
+        if (canReach(cur, surfaces[nxtIdx], openedGates, nextMask)) {
           visited.add(nxtIdx to nextMask)
           queue.add(nxtIdx to nextMask)
         }

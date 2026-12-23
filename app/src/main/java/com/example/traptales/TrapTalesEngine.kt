@@ -244,11 +244,17 @@ class TrapTalesEngine(
         }
       }
       level.door.unlocked = doorUnlocked
+      if (level.switches.any { it.pressed && it.revealsHiddenDoor }) {
+        level.door.hiddenUntilDecoyId = null
+      }
       player.resetTo(rx, ry)
     } else {
       player.resetTo(level.spawnX, level.spawnY)
     }
 
+    prevFrameJumped = false
+    prevFrameLanded = false
+    playerStillSec = 0f
     clearTwists()
     particles.clear()
     popups.clear()

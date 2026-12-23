@@ -46,6 +46,8 @@ data class FakeSafePlatform(
   val x: Float,
   val y: Float,
   val width: Float = 1f,
+  val onlyFakeAfterCheckpoint: Boolean = false,
+  var disarmedBySwitchId: Int? = null,
   var collapsed: Boolean = false,
   var fallOffset: Float = 0f,
   var vy: Float = 0f,
@@ -75,6 +77,10 @@ data class MovingPlatform(
   val endY: Float,
   val width: Float = 2f,
   val speed: Float = 2.4f,
+  val runsAwayFromPlayer: Boolean = false,
+  val onlyMovesWhenSwitchId: Int? = null,
+  val pausesWhenPlayerStill: Boolean = false,
+  var active: Boolean = (onlyMovesWhenSwitchId == null && !runsAwayFromPlayer),
   var x: Float = startX,
   var y: Float = startY,
   var dx: Float = 0f,
@@ -157,10 +163,14 @@ data class SwitchPlate(
   val y: Float,
   val targetGateId: Int = -1,
   val closesGateIds: List<Int> = emptyList(),
+  val togglesGateIds: List<Int> = emptyList(),
+  val requiresSwitchId: Int? = null,
+  val resetsSwitchIds: List<Int> = emptyList(),
   val triggersFallingId: Int? = null,
   val triggersReactiveId: Int? = null,
   val solidifiesReactiveIds: List<Int> = emptyList(),
   val revealsHiddenDoor: Boolean = false,
+  val unlocksDoor: Boolean = false,
   val locksDoor: Boolean = false,
   val disarmsSlidingFloorIds: List<Int> = emptyList(),
   val armsSlidingFloorIds: List<Int> = emptyList(),
@@ -175,6 +185,7 @@ data class SwitchPlate(
   val hidden: Boolean = false,
   var revealed: Boolean = !hidden,
   var pressed: Boolean = false,
+  var orderCooldown: Float = 0f,
 )
 
 data class GateBarrier(
@@ -203,6 +214,15 @@ data class SpringPad(
   val x: Float,
   val y: Float,
   val bounceSpeed: Float = -20.5f,
+  val bounceVx: Float = 0f,
+  val scootOnApproachX: Float = 0f,
+  val opensGateIds: List<Int> = emptyList(),
+  val closesGateIds: List<Int> = emptyList(),
+  val armsSlidingFloorIds: List<Int> = emptyList(),
+  val movesDoorToX: Float? = null,
+  val movesDoorToY: Float? = null,
+  var currentX: Float = x,
+  var scootDone: Boolean = false,
   var animTimer: Float = 0f,
 )
 
@@ -275,6 +295,7 @@ enum class DoorApproachRule {
   NO_JUMP_NEARBY,  // Jumping near the door temporarily locks it ("STOP JUMPING!")
   WAIT_STILL,      // Stand still near door for waitRequiredSec ("PATIENCE...")
   AFTER_FAKE_LOCK, // Locks briefly on first touch ("LOCKED?!"), then opens ("JK!")
+  WHILE_AIRBORNE,  // Only accepts jumping/mid-air contact ("NO WALK-INS!")
 }
 
 data class FinishDoor(
@@ -369,8 +390,8 @@ data class RushingHazard(
 )
 
 /**
- * Invisible decision zone enabling multi-possibility chambers where the player's
- * chosen route dynamically mutates traps, gates, platforms, twists, or doors.
+ * Invisible decision zone enabling multi-possibility chambers and rooms that behave
+ * differently on return or depending on player memory/decisions.
  */
 data class RouteDecisionZone(
   val id: Int,
@@ -380,6 +401,7 @@ data class RouteDecisionZone(
   val yMin: Float = 0f,
   val yMax: Float = 14f,
   val mutuallyExclusiveGroup: Int? = null,
+  val requiresRouteId: Int? = null,
   val onlyBeforeCheckpoint: Boolean = false,
   val onlyAfterCheckpoint: Boolean = false,
   val armsHiddenSpikeIds: List<Int> = emptyList(),
@@ -392,6 +414,8 @@ data class RouteDecisionZone(
   val disarmsFallingIds: List<Int> = emptyList(),
   val opensGateIds: List<Int> = emptyList(),
   val closesGateIds: List<Int> = emptyList(),
+  val togglesGateIds: List<Int> = emptyList(),
+  val resetsSwitchIds: List<Int> = emptyList(),
   val solidifiesReactiveIds: List<Int> = emptyList(),
   val movesDoorToX: Float? = null,
   val movesDoorToY: Float? = null,

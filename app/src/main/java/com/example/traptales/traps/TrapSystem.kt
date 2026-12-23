@@ -101,6 +101,8 @@ class TrapSystem {
         if (rz.triggered) continue
         if (rz.onlyBeforeCheckpoint && hasActivatedCheckpoint) continue
         if (rz.onlyAfterCheckpoint && !hasActivatedCheckpoint) continue
+        val reqRouteId = rz.requiresRouteId
+        if (reqRouteId != null && routeZones.none { it.id == reqRouteId && it.triggered }) continue
         if (player.centerX !in rz.xMin..rz.xMax || player.centerY !in rz.yMin..rz.yMax) continue
 
         val group = rz.mutuallyExclusiveGroup
@@ -127,6 +129,8 @@ class TrapSystem {
         setFallingArmed(falling, rz.disarmsFallingIds, false)
         setGatesOpen(gates, rz.opensGateIds, true)
         setGatesOpen(gates, rz.closesGateIds, false)
+        toggleGates(gates, rz.togglesGateIds)
+        resetSwitches(switches, rz.resetsSwitchIds)
         solidifyReactive(reactive, rz.solidifiesReactiveIds)
         if (rz.revealsDoor && door.hiddenUntilDecoyId != null) {
           door.hiddenUntilDecoyId = null
@@ -163,21 +167,37 @@ class TrapSystem {
       }
     }
 
-    // 1. Moving platforms (carry player along delta!)
+    // 1. Moving platforms (carry player along delta + conditional/runaway/pause modes!)
     for (mp in moving) {
       val prevX = mp.x
       val prevY = mp.y
-      val tx = if (mp.movingToEnd) mp.endX else mp.startX
-      val ty = if (mp.movingToEnd) mp.endY else mp.startY
-      val dist = hypot(tx - mp.x, ty - mp.y)
-      val step = mp.speed * dt
-      if (dist <= step || dist < 0.01f) {
-        mp.x = tx
-        mp.y = ty
-        mp.movingToEnd = !mp.movingToEnd
-      } else {
-        mp.x += (tx - mp.x) / dist * step
-        mp.y += (ty - mp.y) / dist * step
+      if (!mp.active && mp.runsAwayFromPlayer && !player.dead) {
+        val near = hypot(player.centerX - (mp.x + mp.width * 0.5f), player.centerY - mp.y) < 1.8f
+        if (near) {
+          mp.active = true
+          sfx.add(SfxType.DOOR_TROLL)
+          popups.add(Triple(mp.x + mp.width * 0.5f, mp.y - 0.45f, "CATCH ME!"))
+        }
+      }
+      if (!mp.active && mp.onlyMovesWhenSwitchId != null) {
+        if (switches.any { it.id == mp.onlyMovesWhenSwitchId && it.pressed }) {
+          mp.active = true
+        }
+      }
+      val pausedByStillness = mp.pausesWhenPlayerStill && playerStillSec > 0.08f
+      if (mp.active && !pausedByStillness) {
+        val tx = if (mp.movingToEnd) mp.endX else mp.startX
+        val ty = if (mp.movingToEnd) mp.endY else mp.startY
+        val dist = hypot(tx - mp.x, ty - mp.y)
+        val step = mp.speed * dt
+        if (dist <= step || dist < 0.01f) {
+          mp.x = tx
+          mp.y = ty
+          if (!mp.runsAwayFromPlayer) mp.movingToEnd = !mp.movingToEnd
+        } else {
+          mp.x += (tx - mp.x) / dist * step
+          mp.y += (ty - mp.y) / dist * step
+        }
       }
       mp.dx = mp.x - prevX
       mp.dy = mp.y - prevY
@@ -390,10 +410,13 @@ class TrapSystem {
       }
     }
 
-    // 4. Fake safe platforms
+    // 4. Fake safe platforms (including post-checkpoint betrayal & switch-stabilized variants!)
+    val anyCheckpointActive = checkpoints.any { it.activated }
     for (fp in fakeSafe) {
+      val stabilized = fp.disarmedBySwitchId != null && switches.any { it.id == fp.disarmedBySwitchId && it.pressed }
+      val armedNow = !stabilized && (!fp.onlyFakeAfterCheckpoint || anyCheckpointActive)
       if (fp.solid) {
-        val standingOn = !player.dead && player.onGround &&
+        val standingOn = armedNow && !player.dead && player.onGround &&
           player.right > fp.x + 0.05f && player.x < fp.x + fp.width - 0.05f &&
           abs(player.bottom - fp.y) < 0.16f
         if (standingOn && !fp.collapsed) {
@@ -650,30 +673,49 @@ class TrapSystem {
       }
     }
 
-    // 10. Springs
+    // 10. Springs (including scoot-away & gate/door-toggling springs!)
     for (sp in springs) {
       if (sp.animTimer > 0f) sp.animTimer = max(0f, sp.animTimer - dt)
+      if (!sp.scootDone && sp.scootOnApproachX != 0f && !player.dead) {
+        val near = hypot(player.centerX - (sp.currentX + 0.5f), player.centerY - (sp.y + 0.5f)) < 1.9f
+        if (near) {
+          sp.scootDone = true
+          sp.currentX = sp.x + sp.scootOnApproachX
+          sfx.add(SfxType.DOOR_TROLL)
+          popups.add(Triple(sp.currentX + 0.5f, sp.y - 0.45f, "NOPE!"))
+        }
+      }
       if (!player.dead && player.vy >= -0.5f) {
         val hit = rectsOverlap(
           player.x + 0.05f, player.bottom - 0.35f, player.right - 0.05f, player.bottom + 0.06f,
-          sp.x + 0.08f, sp.y + 0.45f, sp.x + 0.92f, sp.y + 1.0f,
+          sp.currentX + 0.08f, sp.y + 0.45f, sp.currentX + 0.92f, sp.y + 1.0f,
         )
         if (hit) {
           player.vy = sp.bounceSpeed
+          if (sp.bounceVx != 0f) player.vx = sp.bounceVx
           player.onGround = false
           player.coyoteTimer = 0f
           player.springAirborne = true
           player.squashX = 0.72f
           player.squashY = 1.32f
           sp.animTimer = 0.35f
+          setGatesOpen(gates, sp.opensGateIds, true)
+          setGatesOpen(gates, sp.closesGateIds, false)
+          setSlidingFloorsArmed(slidingFloors, sp.armsSlidingFloorIds, true)
+          if (sp.movesDoorToX != null && sp.movesDoorToY != null) {
+            door.x = sp.movesDoorToX
+            door.y = sp.movesDoorToY
+            popups.add(Triple(door.x + 0.5f, door.y - 0.5f, "WARP!"))
+          }
           sfx.add(SfxType.SPRING)
-          bursts.add(Pair(sp.x + 0.5f, sp.y + 0.5f))
+          bursts.add(Pair(sp.currentX + 0.5f, sp.y + 0.5f))
         }
       }
     }
 
-    // 11. Switches (including traitor/bait switches!)
+    // 11. Switches (order-dependent, gate-toggling, resetting, & traitor switches!)
     for (sw in switches) {
+      if (sw.orderCooldown > 0f) sw.orderCooldown = max(0f, sw.orderCooldown - dt)
       if (!sw.revealed && !player.dead && hypot(player.centerX - (sw.x + 0.5f), player.centerY - (sw.y + 0.5f)) < 2.2f) {
         sw.revealed = true
         popups.add(Triple(sw.x + 0.5f, sw.y - 0.45f, "?!"))
@@ -684,6 +726,15 @@ class TrapSystem {
           sw.x + 0.12f, sw.y + 0.48f, sw.x + 0.88f, sw.y + 1.0f,
         )
         if (hit) {
+          val reqId = sw.requiresSwitchId
+          if (reqId != null && switches.none { it.id == reqId && it.pressed }) {
+            if (sw.orderCooldown <= 0f) {
+              sw.orderCooldown = 0.85f
+              sfx.add(SfxType.DOOR_TROLL)
+              popups.add(Triple(sw.x + 0.5f, sw.y - 0.4f, "WRONG ORDER!"))
+            }
+            continue
+          }
           sw.pressed = true
           sw.revealed = true
           if (sw.targetGateId >= 0) {
@@ -692,6 +743,8 @@ class TrapSystem {
             }
           }
           setGatesOpen(gates, sw.closesGateIds, false)
+          toggleGates(gates, sw.togglesGateIds)
+          resetSwitches(switches, sw.resetsSwitchIds)
           solidifyReactive(reactive, sw.solidifiesReactiveIds)
           sw.triggersFallingId?.let { fId ->
             for (fb in falling) {
@@ -729,7 +782,7 @@ class TrapSystem {
             door.unlocked = false
             popups.add(Triple(door.x + 0.5f, door.y - 0.55f, "DOOR LOCKED!"))
           }
-          if (door.requiredSwitchId == sw.id) {
+          if (sw.unlocksDoor || door.requiredSwitchId == sw.id) {
             door.unlocked = true
             popups.add(Triple(door.x + 0.5f, door.y - 0.55f, "REAL OPEN!"))
           }
@@ -1107,6 +1160,16 @@ class TrapSystem {
                 false
               }
             }
+            DoorApproachRule.WHILE_AIRBORNE -> {
+              if (!player.onGround) {
+                true
+              } else {
+                door.lockCooldown = 0.40f
+                sfx.add(SfxType.DOOR_TROLL)
+                popups.add(Triple(door.x + 0.5f, door.y - 0.65f, "JUMP IN!"))
+                false
+              }
+            }
           }
           if (canEnter) {
             cleared = true
@@ -1165,6 +1228,22 @@ class TrapSystem {
     for (i in list.indices) {
       val g = list[i]
       if (ids.contains(g.id)) g.open = open
+    }
+  }
+
+  private fun toggleGates(list: List<GateBarrier>, ids: List<Int>) {
+    if (ids.isEmpty()) return
+    for (i in list.indices) {
+      val g = list[i]
+      if (ids.contains(g.id)) g.open = !g.open
+    }
+  }
+
+  private fun resetSwitches(list: List<SwitchPlate>, ids: List<Int>) {
+    if (ids.isEmpty()) return
+    for (i in list.indices) {
+      val s = list[i]
+      if (ids.contains(s.id)) s.pressed = false
     }
   }
 

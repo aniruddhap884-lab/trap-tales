@@ -1,25 +1,25 @@
 package com.example.traptales.levels
 
-import com.example.traptales.traps.DecorBehavior
-import com.example.traptales.traps.DecorKind
-import com.example.traptales.traps.DecorProp
+import com.example.traptales.traps.DisappearingPlatform
 import com.example.traptales.traps.DoorApproachRule
 import com.example.traptales.traps.EnvTwist
-import com.example.traptales.traps.EnvZone
 import com.example.traptales.traps.FallingBlockTrap
 import com.example.traptales.traps.FinishDoor
+import com.example.traptales.traps.GateBarrier
 import com.example.traptales.traps.HiddenSpikeTrap
 import com.example.traptales.traps.JumpTogglePlatform
+import com.example.traptales.traps.MovingPlatform
 import com.example.traptales.traps.ReactiveBehavior
 import com.example.traptales.traps.ReactivePlatform
 import com.example.traptales.traps.RushingHazard
 import com.example.traptales.traps.SlidingFloorTrap
 import com.example.traptales.traps.SpringPad
 import com.example.traptales.traps.StaticSpike
+import com.example.traptales.traps.SwitchPlate
 
 /**
- * WORLD 4 — JUMP TROLL (Levels 31–40)
- * Jump-toggle floors, jump-triggered spikes/crushers, heavy boots, and deceptive landings.
+ * WORLD 4 — MOVEMENT & TIMING DECEPTION (Levels 31–40)
+ * Every jump, pause, sprint, or delayed fuse turns player habits against them.
  */
 object CampaignWorld04 {
   fun build(id: Int, replayVariant: Int = 0): LevelDefinition = when (id) {
@@ -37,212 +37,151 @@ object CampaignWorld04 {
 
   private fun level31(v: Int): LevelDefinition = chamberLevel(
     id = 31,
-    title = "JUMPING IS ILLEGAL",
-    subtitle = "Walk calmly. The floor hates hoppers.",
+    title = "JUMP FLIP",
+    subtitle = "Each jump flips reality between solid and phantom sky.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 20, 9),
+      buildGroundRange(1, 4, 9),
+      buildGroundRange(16, 20, 9),
     ),
-    staticSpikes = listOf(
-      StaticSpike(x = 5f, y = 8f),
-    ),
-    hiddenSpikes = listOf(
-      HiddenSpikeTrap(
-        id = 1,
-        x = 9f,
-        y = 8f,
-        triggerXMin = 7.5f,
-        triggerXMax = 10.8f,
-        triggerOnJump = true,
-      ),
-      HiddenSpikeTrap(
-        id = 2,
-        x = if (v == 1) 14f else 13f,
-        y = 8f,
-        triggerXMin = 12.0f,
-        triggerXMax = 16.0f,
-        triggerOnJump = true,
-      ),
-    ),
-    decor = listOf(
-      DecorProp(x = 7f, y = 8f, kind = DecorKind.SIGN_SKULL, behavior = DecorBehavior.STATIC),
+    jumpToggle = listOf(
+      JumpTogglePlatform(id = 1, x = 5.5f, y = 8f, width = 2.5f, startSolid = true),
+      JumpTogglePlatform(id = 2, x = if (v == 1) 8.8f else 9.0f, y = 7f, width = 2.5f, startSolid = false),
+      JumpTogglePlatform(id = 3, x = 12.5f, y = 8f, width = 2.5f, startSolid = true),
     ),
     door = FinishDoor(baseX = 18.5f, baseY = 8f),
   )
 
   private fun level32(v: Int): LevelDefinition = chamberLevel(
     id = 32,
-    title = "BLINKING BRIDGES",
-    subtitle = "Every jump swaps what's solid and what's air.",
+    title = "DON'T JUMP TWICE",
+    subtitle = "Jumping near the green ledge blasts it out of reach.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 4, 9),
-      buildGroundRange(17, 20, 6),
-    ),
-    jumpToggle = listOf(
-      JumpTogglePlatform(id = 1, x = 5.5f, y = 8.5f, width = 2.5f, startSolid = true),
-      JumpTogglePlatform(id = 2, x = 9.5f, y = 7.5f, width = 2.5f, startSolid = false),
-      JumpTogglePlatform(id = 3, x = 13.5f, y = 6.5f, width = 2.5f, startSolid = true),
-    ),
-    staticSpikes = listOf(
-      StaticSpike(x = if (v == 2) 17.5f else 17f, y = 5f),
-    ),
-    door = FinishDoor(baseX = 19f, baseY = 5f),
-  )
-
-  private fun level33(v: Int): LevelDefinition = chamberLevel(
-    id = 33,
-    title = "LOOK UP FIRST",
-    subtitle = "Not every green spring is your friend.",
-    tiles = dedupeTiles(
-      buildGroundRange(1, 20, 9),
-      buildPlatformRow(6, 13, 3),
-      buildPlatformRow(16, 20, 5),
-    ),
-    staticSpikes = listOf(
-      StaticSpike(x = 7f, y = 4f, inverted = true),
-      StaticSpike(x = 8f, y = 4f, inverted = true),
-      StaticSpike(x = 9f, y = 4f, inverted = true),
-    ),
-    springs = listOf(
-      SpringPad(id = 1, x = 7.5f, y = 8f),
-      SpringPad(id = 2, x = if (v == 1) 14.5f else 15f, y = 8f),
-    ),
-    door = FinishDoor(baseX = 18.5f, baseY = 4f),
-  )
-
-  private fun level34(v: Int): LevelDefinition = chamberLevel(
-    id = 34,
-    title = "DODGING LEDGES",
-    subtitle = "The platforms flinch every time you jump.",
-    tiles = dedupeTiles(
-      buildGroundRange(1, 4, 9),
-      buildGroundRange(17, 20, 7),
+      buildGroundRange(1, 6, 9),
+      buildGroundRange(14, 20, 9),
     ),
     reactive = listOf(
       ReactivePlatform(
         id = 1,
+        startX = if (v == 2) 7.2f else 7.5f,
+        startY = 8f,
+        targetX = if (v == 2) 7.2f else 7.5f,
+        targetY = 4.5f,
+        width = 3.0f,
+        behavior = ReactiveBehavior.SLIDE_ON_JUMP,
+        triggerRadius = 3.2f,
+        speed = 9f,
+        message = "TOO JUMPY!",
+      ),
+    ),
+    disappearing = listOf(
+      DisappearingPlatform(id = 1, x = 11f, y = 8f, width = 2.5f, vanishDelay = 0.55f),
+    ),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f),
+  )
+
+  private fun level33(v: Int): LevelDefinition = chamberLevel(
+    id = 33,
+    title = "STALKER PLATFORM",
+    subtitle = "It's terrified of you. Chase it across the void.",
+    tiles = dedupeTiles(
+      buildGroundRange(1, 5, 9),
+      buildGroundRange(15, 20, 9),
+    ),
+    moving = listOf(
+      MovingPlatform(
+        id = 1,
         startX = 6f,
         startY = 8f,
-        targetX = 8f,
-        targetY = 8f,
-        width = 2.5f,
-        behavior = ReactiveBehavior.SLIDE_ON_JUMP,
-        triggerRadius = 4.0f,
-        speed = 7.5f,
-        message = "SYKE!",
+        endX = 11.5f,
+        endY = 8f,
+        width = 3.0f,
+        speed = 6.5f,
+        runsAwayFromPlayer = true,
       ),
-      ReactivePlatform(
-        id = 2,
-        startX = 11.5f,
-        startY = 7.5f,
-        targetX = 13.5f,
-        targetY = 7.5f,
-        width = 2.5f,
-        behavior = ReactiveBehavior.SLIDE_ON_JUMP,
-        triggerRadius = 4.0f,
-        speed = 7.5f,
-        message = "OVER HERE!",
+    ),
+    hiddenSpikes = listOf(
+      HiddenSpikeTrap(id = 1, x = if (v == 1) 16.2f else 16.5f, y = 8f, activationDelay = 0.2f),
+    ),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f),
+  )
+
+  private fun level34(v: Int): LevelDefinition = chamberLevel(
+    id = 34,
+    title = "FREEZE FRAME",
+    subtitle = "The ferry stops dead whenever you stand still.",
+    tiles = dedupeTiles(
+      buildGroundRange(1, 4, 9),
+      buildGroundRange(16, 20, 9),
+    ),
+    moving = listOf(
+      MovingPlatform(
+        id = 1,
+        startX = 5.5f,
+        startY = 8f,
+        endX = 12.5f,
+        endY = 8f,
+        width = 3.0f,
+        speed = 3.8f,
+        pausesWhenPlayerStill = true,
       ),
     ),
     staticSpikes = listOf(
-      StaticSpike(x = if (v == 2) 17.5f else 17f, y = 6f),
+      StaticSpike(x = if (v == 2) 16.5f else 17f, y = 8f),
     ),
-    door = FinishDoor(baseX = 19f, baseY = 6f),
+    door = FinishDoor(baseX = 19f, baseY = 8f),
   )
 
   private fun level35(v: Int): LevelDefinition = chamberLevel(
     id = 35,
-    title = "CEILING REACTS",
-    subtitle = "Jumping shakes loose the bricks overhead.",
+    title = "TURBO TRAP",
+    subtitle = "Super speed sounds fun until there's a spike in your landing zone.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 20, 9),
+      buildGroundRange(1, 9, 9),
+      buildGroundRange(12, 20, 9),
+      tileCol(16, 1, 6, topAtStart = false),
     ),
-    falling = listOf(
-      FallingBlockTrap(
+    gates = listOf(
+      GateBarrier(id = 1, x = 16f, y = 7f, heightTiles = 2, open = false),
+    ),
+    switches = listOf(
+      SwitchPlate(
         id = 1,
-        startX = 7f,
-        startY = 1f,
-        triggerXMin = 5.5f,
-        triggerXMax = 8.8f,
-        triggerYMax = 10f,
-        groundStopY = 8f,
-        triggerOnJump = true,
-        warnDelay = 0.16f,
-      ),
-      FallingBlockTrap(
-        id = 2,
-        startX = 11f,
-        startY = 1f,
-        triggerXMin = 9.8f,
-        triggerXMax = 12.8f,
-        triggerYMax = 10f,
-        groundStopY = 8f,
-        triggerOnJump = true,
-        warnDelay = 0.16f,
-      ),
-      FallingBlockTrap(
-        id = 3,
-        startX = if (v == 1) 15f else 14f,
-        startY = 1f,
-        triggerXMin = 13.5f,
-        triggerXMax = 16.8f,
-        triggerYMax = 10f,
-        groundStopY = 8f,
-        triggerOnJump = true,
-        warnDelay = 0.16f,
+        x = if (v == 1) 5.5f else 5f,
+        y = 8f,
+        targetGateId = 1,
+        triggersEnvTwist = EnvTwist.SUPER_SPEED,
+        twistDuration = 4.2f,
+        revealsPopup = "TURBO!",
       ),
     ),
     staticSpikes = listOf(
-      StaticSpike(x = 5f, y = 8f),
+      StaticSpike(x = 14.5f, y = 8f),
     ),
     door = FinishDoor(baseX = 18.5f, baseY = 8f),
   )
 
   private fun level36(v: Int): LevelDefinition = chamberLevel(
     id = 36,
-    title = "HEAVY BOOTS",
-    subtitle = "Suddenly your legs weigh a ton.",
+    title = "REVERSE BACKFLIP",
+    subtitle = "This spring hates forward momentum.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 6, 9),
-      buildGroundRange(7, 9, 8),
-      buildGroundRange(10, 12, 7),
-      buildGroundRange(13, 15, 6),
-      buildGroundRange(16, 20, 6),
+      buildGroundRange(1, 20, 9),
+      buildPlatformRow(2, 8, 4),
     ),
-    envZones = listOf(
-      EnvZone(id = 1, xMin = 5.5f, xMax = 16.0f, twist = EnvTwist.HIGH_GRAVITY, bannerText = "HEAVY BOOTS!"),
+    springs = listOf(
+      SpringPad(id = 1, x = if (v == 2) 12f else 12.5f, y = 8f, bounceSpeed = -20.5f, bounceVx = -11f),
     ),
-    staticSpikes = listOf(
-      StaticSpike(x = if (v == 2) 17f else 16.5f, y = 5f),
-    ),
-    door = FinishDoor(baseX = 18.5f, baseY = 5f),
+    door = FinishDoor(baseX = 4f, baseY = 3f),
   )
 
   private fun level37(v: Int): LevelDefinition = chamberLevel(
     id = 37,
-    title = "BUSH CATAPULT",
-    subtitle = "Touch the bush, steer right, dodge the ceiling.",
-    tiles = dedupeTiles(
-      buildGroundRange(1, 20, 9),
-      buildPlatformRow(7, 9, 2),
-      buildPlatformRow(13, 19, 5),
-    ),
-    staticSpikes = listOf(
-      StaticSpike(x = 8f, y = 3f, inverted = true),
-      StaticSpike(x = if (v == 1) 14f else 13f, y = 8f),
-    ),
-    decor = listOf(
-      DecorProp(x = 8f, y = 8f, kind = DecorKind.BUSH, behavior = DecorBehavior.BUSH_BOUNCE, popupText = "BOTANY BOOST!"),
-    ),
-    door = FinishDoor(baseX = 18f, baseY = 4f),
-  )
-
-  private fun level38(v: Int): LevelDefinition = chamberLevel(
-    id = 38,
-    title = "PARANOID HOP",
-    subtitle = "Only the floor-jumpers trigger the trap.",
+    title = "DELAYED BETRAYAL",
+    subtitle = "Every trap waits 0.45s before firing. Keep moving.",
     tiles = dedupeTiles(
       buildGroundRange(1, 6, 9),
-      buildGroundRange(10, 20, 9),
+      buildGroundRange(10, 13, 9),
+      buildGroundRange(15, 20, 9),
     ),
     slidingFloors = listOf(
       SlidingFloorTrap(
@@ -253,27 +192,47 @@ object CampaignWorld04 {
         targetY = 12f,
         width = 3f,
         height = 3f,
-        triggerXMin = 6.2f,
+        triggerXMin = 6.8f,
         triggerXMax = 10.2f,
-        triggerOnJump = true,
+        activationDelay = 0.45f,
         returnAfterDelay = 1.0f,
-        message = "SAID DON'T JUMP!",
+        message = "TOO SLOW!",
       ),
     ),
-    staticSpikes = listOf(
-      StaticSpike(x = 13f, y = 8f),
+    hiddenSpikes = listOf(
+      HiddenSpikeTrap(
+        id = 1,
+        x = if (v == 1) 11.2f else 11.5f,
+        y = 8f,
+        activationDelay = 0.45f,
+      ),
+    ),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f),
+  )
+
+  private fun level38(v: Int): LevelDefinition = chamberLevel(
+    id = 38,
+    title = "VANISHING RHYTHM",
+    subtitle = "Hop fast over crumbling sky, then walk gently once you land.",
+    tiles = dedupeTiles(
+      buildGroundRange(1, 4, 9),
+      buildGroundRange(13, 20, 9),
+    ),
+    disappearing = listOf(
+      DisappearingPlatform(id = 1, x = 5.5f, y = 8.5f, width = 2.5f, vanishDelay = 0.42f),
+      DisappearingPlatform(id = 2, x = if (v == 2) 9.2f else 9.5f, y = 8f, width = 2.5f, vanishDelay = 0.42f),
     ),
     rushers = listOf(
       RushingHazard(
         id = 1,
-        startX = 19.8f,
-        startY = 7f,
-        targetX = if (v == 2) 13.5f else 14f,
-        targetY = 7f,
-        triggerXMin = 11.5f,
-        triggerXMax = 14.5f,
+        startX = 19.75f,
+        startY = 8f,
+        targetX = 13f,
+        targetY = 8f,
+        triggerXMin = 13.5f,
+        triggerXMax = 17.5f,
         triggerOnJump = true,
-        speed = 9.5f,
+        speed = 11.5f,
       ),
     ),
     door = FinishDoor(baseX = 18.5f, baseY = 8f),
@@ -281,53 +240,60 @@ object CampaignWorld04 {
 
   private fun level39(v: Int): LevelDefinition = chamberLevel(
     id = 39,
-    title = "PHANTOM STAIRS",
-    subtitle = "Jump into empty air and trust the rhythm.",
+    title = "FALLING BAIT",
+    subtitle = "Wait for the falling block to plug the spikes below.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 4, 9),
-      buildGroundRange(17, 20, 4),
-    ),
-    jumpToggle = listOf(
-      JumpTogglePlatform(id = 1, x = 5.5f, y = 8.0f, width = 2.5f, startSolid = false),
-      JumpTogglePlatform(id = 2, x = 9.5f, y = 6.5f, width = 2.5f, startSolid = true),
-      JumpTogglePlatform(id = 3, x = 13.5f, y = 5.0f, width = 2.5f, startSolid = false),
+      buildGroundRange(1, 6, 9),
+      buildGroundRange(7, 10, 10),
+      buildGroundRange(11, 20, 9),
     ),
     staticSpikes = listOf(
-      StaticSpike(x = if (v == 1) 17.5f else 17f, y = 3f),
-    ),
-    door = FinishDoor(baseX = 19f, baseY = 3f),
-  )
-
-  private fun level40(v: Int): LevelDefinition = chamberLevel(
-    id = 40,
-    title = "JUMP TROLL FINALE",
-    subtitle = "Jump to build the bridge. Then stop jumping!",
-    tiles = dedupeTiles(
-      buildGroundRange(1, 4, 9),
-      buildGroundRange(16, 20, 6),
-    ),
-    jumpToggle = listOf(
-      JumpTogglePlatform(id = 1, x = 5.5f, y = 8.0f, width = 2.2f, startSolid = true),
-      JumpTogglePlatform(id = 2, x = 9.2f, y = 7.0f, width = 2.2f, startSolid = false),
-      JumpTogglePlatform(id = 3, x = 12.8f, y = 6.0f, width = 2.2f, startSolid = true),
+      StaticSpike(x = 7f, y = 9f),
+      StaticSpike(x = 8f, y = 9f),
+      StaticSpike(x = 9f, y = 9f),
+      StaticSpike(x = 10f, y = 9f),
     ),
     falling = listOf(
       FallingBlockTrap(
         id = 1,
-        startX = if (v == 2) 17f else 16.5f,
+        startX = if (v == 1) 7.8f else 7.5f,
         startY = 1f,
-        triggerXMin = 15.8f,
-        triggerXMax = 18.2f,
-        triggerYMax = 7f,
-        groundStopY = 5f,
-        triggerOnJump = true,
-        warnDelay = 0.16f,
+        width = 2.0f,
+        height = 1.0f,
+        triggerXMin = 5.8f,
+        triggerXMax = 10.5f,
+        triggerYMax = 10f,
+        groundStopY = 8f,
+        warnDelay = 0.22f,
+        safeAfterLand = true,
       ),
     ),
-    door = FinishDoor(
-      baseX = 18.8f,
-      baseY = 5f,
-      approachRule = DoorApproachRule.NO_JUMP_NEARBY,
+    door = FinishDoor(baseX = 18.5f, baseY = 8f),
+  )
+
+  private fun level40(v: Int): LevelDefinition = chamberLevel(
+    id = 40,
+    title = "TIMING FINALE",
+    subtitle = "World 4 Exam: Pace the ferry, flip the air block, double-tap the exit.",
+    tiles = dedupeTiles(
+      buildGroundRange(1, 4, 9),
+      buildGroundRange(15, 20, 9),
     ),
+    moving = listOf(
+      MovingPlatform(
+        id = 1,
+        startX = 5f,
+        startY = 8f,
+        endX = 9.5f,
+        endY = 8f,
+        width = 2.5f,
+        speed = 3.5f,
+        pausesWhenPlayerStill = true,
+      ),
+    ),
+    jumpToggle = listOf(
+      JumpTogglePlatform(id = 1, x = if (v == 2) 12.0f else 12.2f, y = 7.5f, width = 2.2f, startSolid = false),
+    ),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f, approachRule = DoorApproachRule.AFTER_FAKE_LOCK),
   )
 }

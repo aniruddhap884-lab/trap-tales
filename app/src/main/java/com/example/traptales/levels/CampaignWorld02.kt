@@ -5,19 +5,19 @@ import com.example.traptales.traps.DecorKind
 import com.example.traptales.traps.DecorProp
 import com.example.traptales.traps.DecoyDoor
 import com.example.traptales.traps.DecoyDoorBehavior
-import com.example.traptales.traps.DisappearingPlatform
 import com.example.traptales.traps.DoorApproachRule
 import com.example.traptales.traps.FinishDoor
 import com.example.traptales.traps.GateBarrier
 import com.example.traptales.traps.HiddenSpikeTrap
+import com.example.traptales.traps.JumpTogglePlatform
 import com.example.traptales.traps.SlidingFloorTrap
 import com.example.traptales.traps.SpringPad
 import com.example.traptales.traps.StaticSpike
 import com.example.traptales.traps.SwitchPlate
 
 /**
- * WORLD 2 — DOOR TROLL (Levels 11–20)
- * Exits that flee, swap, bounce, demand back-door entry, or refuse jump-happy players.
+ * WORLD 2 — DOOR MANIPULATION (Levels 11–20)
+ * Exits that flee, swap, require back-door entry, roof-drop, or mid-air leaps.
  */
 object CampaignWorld02 {
   fun build(id: Int, replayVariant: Int = 0): LevelDefinition = when (id) {
@@ -35,8 +35,8 @@ object CampaignWorld02 {
 
   private fun level11(v: Int): LevelDefinition = chamberLevel(
     id = 11,
-    title = "BACK ENTRANCE",
-    subtitle = "Front door is strictly closed. Walk in from behind.",
+    title = "BACK DOOR ONLY",
+    subtitle = "Front door is strictly locked. Sneak behind it.",
     tiles = dedupeTiles(
       buildGroundRange(1, 9, 9),
       buildGroundRange(12, 20, 9),
@@ -52,71 +52,67 @@ object CampaignWorld02 {
         height = 3f,
         triggerXMin = 9.2f,
         triggerXMax = 12.2f,
-        speed = 9.5f,
         returnAfterDelay = 1.0f,
-        message = "WHOOPS!",
       ),
     ),
+    hiddenSpikes = listOf(
+      HiddenSpikeTrap(id = 1, x = if (v == 1) 14.5f else 15f, y = 8f, activationDelay = 0.25f),
+    ),
     decor = listOf(
-      DecorProp(x = 15f, y = 8f, kind = DecorKind.SIGN_LEFT, behavior = DecorBehavior.STATIC),
+      DecorProp(x = 18.5f, y = 8f, kind = DecorKind.SIGN_LEFT, behavior = DecorBehavior.STATIC),
     ),
-    staticSpikes = listOf(
-      StaticSpike(x = if (v == 1) 6f else 7f, y = 8f),
-    ),
-    door = FinishDoor(baseX = 17.5f, baseY = 8f, approachRule = DoorApproachRule.FROM_RIGHT),
+    door = FinishDoor(baseX = 16.5f, baseY = 8f, approachRule = DoorApproachRule.FROM_RIGHT),
   )
 
   private fun level12(v: Int): LevelDefinition = chamberLevel(
     id = 12,
-    title = "THREE DOORS ONE LIE",
-    subtitle = "Pick a door. Any door.",
+    title = "SKY CHIMNEY",
+    subtitle = "Ground-level walk-ins are banned. Drop from the rafters.",
     tiles = dedupeTiles(
       buildGroundRange(1, 20, 9),
-      buildPlatformRow(15, 19, 5),
-    ),
-    decoyDoors = listOf(
-      DecoyDoor(id = 1, baseX = 7.5f, baseY = 8f, behavior = DecoyDoorBehavior.POOF_FAKE),
-      DecoyDoor(id = 2, baseX = 12.5f, baseY = 8f, behavior = DecoyDoorBehavior.RUN_AWAY, runOffsetX = 3.0f),
-      DecoyDoor(id = 3, baseX = 18.0f, baseY = 8f, behavior = DecoyDoorBehavior.POOF_FAKE, armsHiddenSpikeIds = listOf(1)),
-    ),
-    hiddenSpikes = listOf(
-      HiddenSpikeTrap(id = 1, x = if (v == 2) 16f else 17f, y = 8f, armed = false),
+      buildPlatformRow(13, 16, 5),
     ),
     springs = listOf(
-      SpringPad(id = 1, x = 14.2f, y = 8f),
+      SpringPad(id = 1, x = if (v == 2) 11f else 11.5f, y = 8f),
     ),
-    door = FinishDoor(baseX = 17f, baseY = 4f, hiddenUntilDecoyId = 2),
+    staticSpikes = listOf(
+      StaticSpike(x = 7f, y = 8f),
+    ),
+    decor = listOf(
+      DecorProp(x = 14f, y = 4f, kind = DecorKind.SIGN_RIGHT, behavior = DecorBehavior.STATIC),
+    ),
+    door = FinishDoor(baseX = 17.5f, baseY = 8f, approachRule = DoorApproachRule.FROM_ABOVE),
   )
 
   private fun level13(v: Int): LevelDefinition = chamberLevel(
     id = 13,
-    title = "SHY RUNNER",
-    subtitle = "Come back here!",
+    title = "DOUBLE TAKE",
+    subtitle = "Catch it once. Catch it twice across blinking air.",
     tiles = dedupeTiles(
       buildGroundRange(1, 20, 9),
-      buildPlatformRow(8, 12, 5),
-      buildPlatformRow(16, 20, 5),
+      buildPlatformRow(4, 9, 4),
+      buildPlatformRow(14, 20, 4),
     ),
-    disappearing = listOf(
-      DisappearingPlatform(id = 1, x = 13f, y = 5f, width = 2f, vanishDelay = 0.5f),
+    jumpToggle = listOf(
+      JumpTogglePlatform(id = 1, x = 10.5f, y = 4f, width = 2.5f, startSolid = true),
     ),
     springs = listOf(
-      SpringPad(id = 1, x = if (v == 1) 14f else 15f, y = 8f),
+      SpringPad(id = 1, x = if (v == 1) 14.5f else 15f, y = 8f),
     ),
     door = FinishDoor(
-      baseX = 18f,
+      baseX = 18.5f,
       baseY = 8f,
-      trollHopOffsetX = -8f,
-      trollHopOffsetY = -4f,
-      secondHopOffsetX = 8f,
+      trollHopOffsetX = -12f,
+      trollHopOffsetY = -5f,
+      secondHopOffsetX = 11f,
       secondHopOffsetY = 0f,
     ),
   )
 
   private fun level14(v: Int): LevelDefinition = chamberLevel(
     id = 14,
-    title = "SHELL GAME",
-    subtitle = "Keep your eyes on the real exit.",
+    title = "THREE-CARD MONTE",
+    subtitle = "Watch closely as the exit teleports behind your back.",
     tiles = dedupeTiles(
       buildGroundRange(1, 20, 9),
       buildPlatformRow(3, 8, 5),
@@ -128,22 +124,49 @@ object CampaignWorld02 {
     staticSpikes = listOf(
       StaticSpike(x = if (v == 2) 14f else 13f, y = 8f),
     ),
-    door = FinishDoor(
-      baseX = 18.5f,
-      baseY = 8f,
-      swapsWithDecoyOnApproachId = 1,
-    ),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f, swapsWithDecoyOnApproachId = 1),
   )
 
   private fun level15(v: Int): LevelDefinition = chamberLevel(
     id = 15,
-    title = "CALM WALK ONLY",
-    subtitle = "Jumping near the exit hurts its feelings.",
+    title = "DOOR MOVES FLOOR",
+    subtitle = "Wrong doors sabotage the ground behind you.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 20, 9),
+      buildGroundRange(1, 7, 9),
+      buildGroundRange(11, 20, 9),
+      buildPlatformRow(14, 20, 4),
     ),
-    staticSpikes = listOf(
-      StaticSpike(x = if (v == 1) 7f else 6f, y = 8f),
+    slidingFloors = listOf(
+      SlidingFloorTrap(
+        id = 1,
+        startX = 8f,
+        startY = 9f,
+        targetX = 8f,
+        targetY = 12f,
+        width = 3f,
+        height = 3f,
+        triggerXMin = 7.5f,
+        triggerXMax = 11.5f,
+        armed = false,
+        returnAfterDelay = 1.0f,
+        message = "DOOR BETRAYED YOU!",
+      ),
+    ),
+    decoyDoors = listOf(
+      DecoyDoor(id = 1, baseX = if (v == 1) 5.5f else 6f, baseY = 8f, behavior = DecoyDoorBehavior.POOF_FAKE, armsSlidingFloorIds = listOf(1)),
+      DecoyDoor(id = 2, baseX = 12.5f, baseY = 8f, behavior = DecoyDoorBehavior.BOUNCE_UP),
+      DecoyDoor(id = 3, baseX = 18f, baseY = 8f, behavior = DecoyDoorBehavior.RUN_AWAY, runOffsetX = 1.8f),
+    ),
+    door = FinishDoor(baseX = 18f, baseY = 3f, hiddenUntilDecoyId = 3),
+  )
+
+  private fun level16(v: Int): LevelDefinition = chamberLevel(
+    id = 16,
+    title = "NO WALK-INS",
+    subtitle = "Jump over the bridge and it vanishes. Walk into the door and it locks.",
+    tiles = dedupeTiles(
+      buildGroundRange(1, 13, 9),
+      buildGroundRange(17, 20, 9),
     ),
     slidingFloors = listOf(
       SlidingFloorTrap(
@@ -152,54 +175,25 @@ object CampaignWorld02 {
         startY = 9f,
         targetX = 14f,
         targetY = 12f,
-        width = 2f,
+        width = 3f,
         height = 3f,
         triggerXMin = 13.5f,
-        triggerXMax = 16.5f,
+        triggerXMax = 16.8f,
         triggerOnJump = true,
-        speed = 11f,
         returnAfterDelay = 1.0f,
-        message = "SAID NO JUMPING!",
+        message = "DON'T JUMP YET!",
       ),
     ),
-    decor = listOf(
-      DecorProp(x = 12.5f, y = 8f, kind = DecorKind.SIGN_WAIT, behavior = DecorBehavior.STATIC),
+    staticSpikes = listOf(
+      StaticSpike(x = if (v == 2) 7.5f else 7f, y = 8f),
     ),
-    door = FinishDoor(
-      baseX = 18.5f,
-      baseY = 8f,
-      approachRule = DoorApproachRule.NO_JUMP_NEARBY,
-    ),
-  )
-
-  private fun level16(v: Int): LevelDefinition = chamberLevel(
-    id = 16,
-    title = "CHIMNEY DROP",
-    subtitle = "Side doors are overrated. Drop in from the roof.",
-    tiles = dedupeTiles(
-      buildGroundRange(1, 20, 9),
-      buildPlatformRow(13, 16, 5),
-    ),
-    springs = listOf(
-      SpringPad(id = 1, x = 11.5f, y = 8f),
-    ),
-    hiddenSpikes = listOf(
-      HiddenSpikeTrap(id = 1, x = if (v == 2) 8f else 7f, y = 8f, activationDelay = 0.25f),
-    ),
-    decor = listOf(
-      DecorProp(x = 14f, y = 4f, kind = DecorKind.SIGN_RIGHT, behavior = DecorBehavior.STATIC),
-    ),
-    door = FinishDoor(
-      baseX = 17.5f,
-      baseY = 8f,
-      approachRule = DoorApproachRule.FROM_ABOVE,
-    ),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f, approachRule = DoorApproachRule.WHILE_AIRBORNE),
   )
 
   private fun level17(v: Int): LevelDefinition = chamberLevel(
     id = 17,
-    title = "WAIT A SECOND",
-    subtitle = "Did it lock? Or did it swap?",
+    title = "FAKE LOCK PARADOX",
+    subtitle = "It swapped. Then it pretended to lock. Try knocking again.",
     tiles = dedupeTiles(
       buildGroundRange(1, 20, 9),
       buildPlatformRow(7, 13, 6),
@@ -210,39 +204,33 @@ object CampaignWorld02 {
     springs = listOf(
       SpringPad(id = 1, x = if (v == 1) 5.5f else 6f, y = 8f),
     ),
-    door = FinishDoor(
-      baseX = 18.5f,
-      baseY = 8f,
-      approachRule = DoorApproachRule.AFTER_FAKE_LOCK,
-    ),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f, approachRule = DoorApproachRule.AFTER_FAKE_LOCK),
   )
 
   private fun level18(v: Int): LevelDefinition = chamberLevel(
     id = 18,
-    title = "DOOR ELEVATOR",
-    subtitle = "Step inside for a surprise lift.",
+    title = "BRAIN-FLIP EXIT",
+    subtitle = "The decoy scrambles your brain. The real door wants left-side entry.",
     tiles = dedupeTiles(
       buildGroundRange(1, 20, 9),
-      buildPlatformRow(15, 20, 4),
-    ),
-    staticSpikes = listOf(
-      StaticSpike(x = 7f, y = 8f),
-    ),
-    hiddenSpikes = listOf(
-      HiddenSpikeTrap(id = 1, x = if (v == 2) 13f else 12f, y = 8f, activationDelay = 0.25f),
+      buildPlatformRow(2, 10, 4),
     ),
     decoyDoors = listOf(
-      DecoyDoor(id = 1, baseX = 18.5f, baseY = 8f, behavior = DecoyDoorBehavior.BOUNCE_UP),
+      DecoyDoor(id = 1, baseX = if (v == 2) 13.5f else 14f, baseY = 8f, behavior = DecoyDoorBehavior.TWIST_REVERSE),
     ),
-    door = FinishDoor(baseX = 17f, baseY = 3f),
+    springs = listOf(
+      SpringPad(id = 1, x = 8f, y = 8f),
+    ),
+    door = FinishDoor(baseX = 5.5f, baseY = 3f, approachRule = DoorApproachRule.FROM_LEFT),
   )
 
   private fun level19(v: Int): LevelDefinition = chamberLevel(
     id = 19,
     title = "RETURN TO SENDER",
-    subtitle = "The switch opens the gate... and moves your target.",
+    subtitle = "Flip the switch, warp the exit home, survive the return trip.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 20, 9),
+      buildGroundRange(1, 5, 9),
+      buildGroundRange(9, 20, 9),
       buildPlatformRow(8, 12, 5),
       tileCol(15, 1, 6, topAtStart = false),
     ),
@@ -268,45 +256,37 @@ object CampaignWorld02 {
         startY = 9f,
         targetX = 6f,
         targetY = 12f,
-        width = 2f,
+        width = 3f,
         height = 3f,
         triggerXMin = 5.5f,
-        triggerXMax = 8.5f,
+        triggerXMax = 9.2f,
         armed = false,
         returnAfterDelay = 1.0f,
-        message = "RETURN TRIP!",
       ),
     ),
     springs = listOf(
-      SpringPad(id = 1, x = if (v == 1) 13f else 14f, y = 8f),
+      SpringPad(id = 1, x = if (v == 1) 13f else 13.5f, y = 8f),
     ),
     door = FinishDoor(baseX = 18.5f, baseY = 8f),
   )
 
   private fun level20(v: Int): LevelDefinition = chamberLevel(
     id = 20,
-    title = "DOOR TROLL FINALE",
-    subtitle = "Real doors don't scramble your brain. Or do they?",
+    title = "DOOR SYNDICATE FINALE",
+    subtitle = "Chase the runner to unlock the sky. Enter from the back.",
     tiles = dedupeTiles(
       buildGroundRange(1, 20, 9),
       buildPlatformRow(11, 19, 5),
     ),
     decoyDoors = listOf(
       DecoyDoor(id = 1, baseX = 7.5f, baseY = 8f, behavior = DecoyDoorBehavior.TWIST_REVERSE),
-      DecoyDoor(id = 2, baseX = 17.5f, baseY = 8f, behavior = DecoyDoorBehavior.RUN_AWAY, runOffsetX = 2.0f, triggersSwitchId = 1),
+      DecoyDoor(id = 2, baseX = 16.5f, baseY = 8f, behavior = DecoyDoorBehavior.RUN_AWAY, runOffsetX = 3.0f, triggersSwitchId = 1),
     ),
     switches = listOf(
-      SwitchPlate(
-        id = 1,
-        x = if (v == 2) 19f else 19.5f,
-        y = 8f,
-        revealsHiddenDoor = true,
-        hidden = true,
-        revealsPopup = "LOOK UP LEFT!",
-      ),
+      SwitchPlate(id = 1, x = if (v == 2) 19f else 19.5f, y = 8f, revealsHiddenDoor = true, hidden = true, revealsPopup = "LOOK UP!"),
     ),
     springs = listOf(
-      SpringPad(id = 1, x = 18.5f, y = 8f),
+      SpringPad(id = 1, x = 18f, y = 8f),
     ),
     door = FinishDoor(
       baseX = 13.5f,

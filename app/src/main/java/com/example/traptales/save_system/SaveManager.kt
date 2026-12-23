@@ -169,7 +169,7 @@ class SaveManager(context: Context) {
   companion object {
     private const val PREFS_NAME = "trap_tales_save_v1"
     private const val KEY_CAMPAIGN_VERSION = "campaign_version"
-    const val CURRENT_CAMPAIGN_VERSION = 3
+    const val CURRENT_CAMPAIGN_VERSION = 4
     private const val KEY_UNLOCKED = "unlocked_levels"
     private const val KEY_COMPLETED = "completed_levels"
     private const val KEY_CURRENT_LEVEL = "current_level"

@@ -3,25 +3,24 @@ package com.example.traptales.levels
 import com.example.traptales.traps.DecorBehavior
 import com.example.traptales.traps.DecorKind
 import com.example.traptales.traps.DecorProp
-import com.example.traptales.traps.DisappearingPlatform
 import com.example.traptales.traps.DoorApproachRule
 import com.example.traptales.traps.EnvTwist
 import com.example.traptales.traps.EnvZone
-import com.example.traptales.traps.FakeSafePlatform
 import com.example.traptales.traps.FinishDoor
 import com.example.traptales.traps.GateBarrier
-import com.example.traptales.traps.HiddenSpikeTrap
-import com.example.traptales.traps.MovingPlatform
+import com.example.traptales.traps.GhostWall
 import com.example.traptales.traps.ReactiveBehavior
 import com.example.traptales.traps.ReactivePlatform
+import com.example.traptales.traps.RouteDecisionZone
 import com.example.traptales.traps.SlidingFloorTrap
 import com.example.traptales.traps.SpringPad
 import com.example.traptales.traps.StaticSpike
 import com.example.traptales.traps.SwitchPlate
 
 /**
- * WORLD 3 — GROUND TROLL (Levels 21–30)
- * Floors, bridges, and ledges that split, retreat, crumble after passing, or betray return trips.
+ * WORLD 3 — ENVIRONMENTAL DECEPTION (Levels 21–30)
+ * Rooms that conceal bridges, flip gravity boundaries, hide ghost brick passages,
+ * and mutate based on your path through the chamber.
  */
 object CampaignWorld03 {
   fun build(id: Int, replayVariant: Int = 0): LevelDefinition = when (id) {
@@ -39,373 +38,254 @@ object CampaignWorld03 {
 
   private fun level21(v: Int): LevelDefinition = chamberLevel(
     id = 21,
-    title = "BURNED BRIDGES",
-    subtitle = "The floor remembers every step you take behind you.",
+    title = "THE PHANTOM CLIFF",
+    subtitle = "A deadly chasm... unless you jump right into the air.",
     tiles = dedupeTiles(
       buildGroundRange(1, 5, 9),
-      buildGroundRange(14, 15, 9),
-      buildGroundRange(18, 20, 9),
+      buildGroundRange(15, 20, 9),
     ),
     reactive = listOf(
       ReactivePlatform(
         id = 1,
-        startX = 6f,
-        startY = 8f,
-        targetX = 6f,
-        targetY = 13f,
-        width = 3f,
-        behavior = ReactiveBehavior.CRUMBLE_AFTER_PASS,
-        speed = 11f,
-        vanishAfterSettle = true,
-        message = "NO GOING BACK!",
-      ),
-      ReactivePlatform(
-        id = 2,
-        startX = 10f,
-        startY = 8f,
-        targetX = 12f,
-        targetY = 8f,
-        width = 2.5f,
-        behavior = ReactiveBehavior.SHY_SLIDE,
-        triggerRadius = 2.3f,
-        speed = 7.5f,
-        message = "EXCUSE ME!",
+        startX = if (v == 1) 8.2f else 8.5f,
+        startY = 8.5f,
+        targetX = if (v == 1) 8.2f else 8.5f,
+        targetY = 8.5f,
+        width = 4.5f,
+        behavior = ReactiveBehavior.APPEAR_ON_FALL,
+        startSolid = false,
+        triggerXMin = 6.5f,
+        triggerXMax = 13.8f,
+        triggerYMin = 4.5f,
+        message = "SAVED BY AIR!",
       ),
     ),
-    slidingFloors = listOf(
-      SlidingFloorTrap(
-        id = 1,
-        startX = 16f,
-        startY = 9f,
-        targetX = 16f,
-        targetY = 12f,
-        width = 2f,
-        height = 3f,
-        triggerXMin = 15.2f,
-        triggerXMax = 18.0f,
-        returnAfterDelay = 1.0f,
-        message = "ALMOST THERE!",
-      ),
-    ),
-    staticSpikes = listOf(
-      StaticSpike(x = if (v == 1) 4f else 3.5f, y = 8f),
+    decor = listOf(
+      DecorProp(x = 4.2f, y = 8f, kind = DecorKind.SIGN_SKULL, behavior = DecorBehavior.STATIC),
     ),
     door = FinishDoor(baseX = 18.5f, baseY = 8f),
   )
 
   private fun level22(v: Int): LevelDefinition = chamberLevel(
     id = 22,
-    title = "RETURN BETRAYAL",
-    subtitle = "Getting the switch is easy. Walking back is the prank.",
-    spawnX = 6.2f,
-    spawnY = 8.05f,
+    title = "CALM BEFORE CRUMBLE",
+    subtitle = "Bridges hold going forward, then shatter for the trip home.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 6, 9),
-      buildGroundRange(9, 12, 9),
-      buildGroundRange(15, 20, 9),
-      tileCol(4, 1, 6, topAtStart = false),
+      buildGroundRange(1, 5, 9),
+      buildGroundRange(16, 20, 9),
+      buildPlatformRow(1, 15, 4),
     ),
-    gates = listOf(
-      GateBarrier(id = 1, x = 4f, y = 7f, heightTiles = 2, open = false),
+    reactive = listOf(
+      ReactivePlatform(
+        id = 1,
+        startX = if (v == 2) 6.8f else 6.5f,
+        startY = 7f,
+        targetX = if (v == 2) 6.8f else 6.5f,
+        targetY = 12f,
+        width = 3.5f,
+        behavior = ReactiveBehavior.CRUMBLE_AFTER_PASS,
+        vanishAfterSettle = true,
+        speed = 9f,
+        message = "NO GOING BACK!",
+      ),
+      ReactivePlatform(
+        id = 2,
+        startX = 11.5f,
+        startY = 7f,
+        targetX = 11.5f,
+        targetY = 12f,
+        width = 3.5f,
+        behavior = ReactiveBehavior.CRUMBLE_AFTER_PASS,
+        vanishAfterSettle = true,
+        speed = 9f,
+        message = "CRUMBLED!",
+      ),
     ),
     switches = listOf(
       SwitchPlate(
         id = 1,
         x = 18.5f,
         y = 8f,
-        targetGateId = 1,
-        armsHiddenSpikeIds = listOf(1),
-        revealsPopup = "NOW GO BACK!",
+        movesDoorToX = 3f,
+        movesDoorToY = 3f,
+        revealsPopup = "TAKE THE ROOF HOME!",
       ),
     ),
-    slidingFloors = listOf(
-      SlidingFloorTrap(
-        id = 1,
-        startX = 7f,
-        startY = 9f,
-        targetX = 7f,
-        targetY = 12f,
-        width = 2f,
-        height = 3f,
-        triggerXMin = 6.2f,
-        triggerXMax = 9.8f,
-        triggerAfterPassX = 16.0f,
-        returnAfterDelay = 1.1f,
-        message = "SURPRISE PIT!",
-      ),
-      SlidingFloorTrap(
-        id = 2,
-        startX = 13f,
-        startY = 9f,
-        targetX = 13f,
-        targetY = 12f,
-        width = 2f,
-        height = 3f,
-        triggerXMin = 12.2f,
-        triggerXMax = 15.8f,
-        triggerAfterPassX = 16.0f,
-        returnAfterDelay = 1.1f,
-        message = "ANOTHER ONE!",
-      ),
+    springs = listOf(
+      SpringPad(id = 1, x = 16.5f, y = 8f),
     ),
-    hiddenSpikes = listOf(
-      HiddenSpikeTrap(
-        id = 1,
-        x = if (v == 2) 10f else 11f,
-        y = 8f,
-        armed = false,
-      ),
-    ),
-    door = FinishDoor(baseX = 2.0f, baseY = 8f, requiredSwitchId = 1),
+    door = FinishDoor(baseX = 19.2f, baseY = 8f),
   )
 
   private fun level23(v: Int): LevelDefinition = chamberLevel(
     id = 23,
-    title = "EARTHQUAKE SPLIT",
-    subtitle = "The floor refuses to stay in one piece.",
+    title = "GRAVITY LIAR",
+    subtitle = "Lead boots on the left, moon feathers on the right.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 6, 9),
-      buildGroundRange(15, 20, 9),
-      buildPlatformRow(9, 12, 6),
+      buildGroundRange(1, 20, 9),
+      tileCol(11, 5, 8),
+      buildPlatformRow(12, 19, 4),
     ),
-    slidingFloors = listOf(
-      SlidingFloorTrap(
-        id = 1,
-        startX = 7f,
-        startY = 9f,
-        targetX = 5.5f,
-        targetY = 9f,
-        width = 3f,
-        height = 3f,
-        triggerXMin = 6.5f,
-        triggerXMax = 11.5f,
-        speed = 9f,
-        returnAfterDelay = 1.1f,
-        message = "LEFT!",
-      ),
-      SlidingFloorTrap(
-        id = 2,
-        startX = 11f,
-        startY = 9f,
-        targetX = 12.5f,
-        targetY = 9f,
-        width = 3f,
-        height = 3f,
-        triggerXMin = 6.5f,
-        triggerXMax = 11.5f,
-        speed = 9f,
-        returnAfterDelay = 1.1f,
-        message = "RIGHT!",
-      ),
+    envZones = listOf(
+      EnvZone(id = 1, xMin = 1f, xMax = 9.5f, twist = EnvTwist.HIGH_GRAVITY, bannerText = "LEAD BOOTS!"),
+      EnvZone(id = 2, xMin = 9.5f, xMax = 21f, twist = EnvTwist.LOW_GRAVITY, bannerText = "MOON AIR!"),
     ),
-    reactive = listOf(
-      ReactivePlatform(
-        id = 1,
-        startX = 15f,
-        startY = 7f,
-        targetX = 15f,
-        targetY = 7.5f,
-        width = 3f,
-        behavior = ReactiveBehavior.SCARE_DIP,
-        message = "BOOP!",
-      ),
+    springs = listOf(
+      SpringPad(id = 1, x = if (v == 1) 9.6f else 9.8f, y = 8f),
     ),
-    staticSpikes = listOf(
-      StaticSpike(x = if (v == 1) 17f else 16f, y = 8f),
-    ),
-    door = FinishDoor(baseX = 18.5f, baseY = 8f),
+    door = FinishDoor(baseX = 18f, baseY = 3f),
   )
 
   private fun level24(v: Int): LevelDefinition = chamberLevel(
     id = 24,
-    title = "SHY ELEVATOR",
-    subtitle = "Platforms that panic when you step on them.",
+    title = "FRICTIONLESS PANIC",
+    subtitle = "Whole room is ice. Brake dead still inside the doorway.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 5, 9),
-      buildGroundRange(16, 20, 5),
+      buildGroundRange(1, 20, 9),
     ),
-    reactive = listOf(
-      ReactivePlatform(
-        id = 1,
-        startX = 6f,
-        startY = 8f,
-        targetX = 8.5f,
-        targetY = 8f,
-        width = 2.5f,
-        behavior = ReactiveBehavior.SHY_SLIDE,
-        triggerRadius = 2.5f,
-        speed = 7.0f,
-        message = "WHOA!",
-      ),
-      ReactivePlatform(
-        id = 2,
-        startX = 12f,
-        startY = 8f,
-        targetX = 12f,
-        targetY = 4.5f,
-        width = 2.5f,
-        behavior = ReactiveBehavior.ELEVATOR_TEASE,
-        speed = 6.5f,
-        message = "GOING UP!",
-      ),
+    envZones = listOf(
+      EnvZone(id = 1, xMin = 1f, xMax = 21f, twist = EnvTwist.LOW_FRICTION, bannerText = "SLIPPERY FLOOR!"),
     ),
     staticSpikes = listOf(
-      StaticSpike(x = if (v == 2) 17f else 16.5f, y = 4f),
+      StaticSpike(x = 9f, y = 8f),
+      StaticSpike(x = if (v == 2) 14.5f else 15f, y = 8f),
     ),
-    door = FinishDoor(baseX = 18.5f, baseY = 4f),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f, approachRule = DoorApproachRule.WAIT_STILL, waitRequiredSec = 0.7f),
   )
 
   private fun level25(v: Int): LevelDefinition = chamberLevel(
     id = 25,
-    title = "TWIN BRIDGES",
-    subtitle = "One bridge is brick. One bridge is pure hope.",
+    title = "GHOST STONE TOWER",
+    subtitle = "A sealed stone wall... except right through the middle.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 5, 9),
-      buildGroundRange(9, 13, 9),
-      buildGroundRange(16, 20, 5),
-      buildPlatformRow(6, 8, 7),
+      buildGroundRange(1, 20, 9),
+      tileCol(11, 1, 4, topAtStart = false),
+      tileCol(11, 7, 8),
     ),
-    fakeSafe = listOf(
-      FakeSafePlatform(id = 1, x = 10f, y = 7f, width = 3f),
+    ghostWalls = listOf(
+      GhostWall(id = 1, x = 11f, y = 5f, width = 1, height = 2),
     ),
     springs = listOf(
-      SpringPad(id = 1, x = if (v == 1) 11f else 11.5f, y = 8f),
+      SpringPad(id = 1, x = if (v == 1) 7.5f else 8f, y = 8f),
     ),
-    hiddenSpikes = listOf(
-      HiddenSpikeTrap(id = 1, x = 17f, y = 4f, activationDelay = 0.25f),
+    staticSpikes = listOf(
+      StaticSpike(x = 15f, y = 8f),
     ),
-    door = FinishDoor(baseX = 18.5f, baseY = 4f),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f),
   )
 
   private fun level26(v: Int): LevelDefinition = chamberLevel(
     id = 26,
-    title = "PATIENCE FLOOR",
-    subtitle = "Some floors wait a second before betraying you.",
+    title = "CEILING TEETH",
+    subtitle = "Ride the lift just high enough, then bail before the teeth.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 7, 9),
-      buildGroundRange(11, 14, 9),
-      buildGroundRange(17, 20, 9),
+      buildGroundRange(1, 6, 9),
+      buildGroundRange(15, 20, 9),
+      tileRect(7, 12, 1, 1),
+      buildPlatformRow(11, 14, 5),
     ),
-    slidingFloors = listOf(
-      SlidingFloorTrap(
+    staticSpikes = listOf(
+      StaticSpike(x = 8f, y = 2f, inverted = true),
+      StaticSpike(x = if (v == 2) 10.5f else 11f, y = 2f, inverted = true),
+    ),
+    reactive = listOf(
+      ReactivePlatform(
         id = 1,
-        startX = 8f,
-        startY = 9f,
-        targetX = 8f,
-        targetY = 12f,
-        width = 3f,
-        height = 3f,
-        triggerXMin = 7.4f,
-        triggerXMax = 11.2f,
-        activationDelay = 0.34f,
-        returnAfterDelay = 1.0f,
-        message = "TOO SLOW!",
+        startX = 7.5f,
+        startY = 8f,
+        targetX = 7.5f,
+        targetY = 3.2f,
+        width = 2.5f,
+        behavior = ReactiveBehavior.ELEVATOR_TEASE,
+        speed = 5.5f,
+        message = "GOING UP FAST!",
       ),
-    ),
-    decor = listOf(
-      DecorProp(
-        x = 12.5f,
-        y = 8f,
-        kind = DecorKind.BUSH,
-        behavior = DecorBehavior.BUSH_RUN_AWAY,
-        runOffsetX = 2.4f,
-        armsHiddenSpikeIds = listOf(1),
-        popupText = "GOOD LUCK!",
-      ),
-    ),
-    hiddenSpikes = listOf(
-      HiddenSpikeTrap(id = 1, x = if (v == 2) 13f else 12.5f, y = 8f, armed = false),
-    ),
-    disappearing = listOf(
-      DisappearingPlatform(id = 1, x = 15f, y = 8f, width = 2f, vanishDelay = 0.40f),
     ),
     door = FinishDoor(baseX = 18.5f, baseY = 8f),
   )
 
   private fun level27(v: Int): LevelDefinition = chamberLevel(
     id = 27,
-    title = "ONE WAY STAIRS",
-    subtitle = "Every step vanishes once you leave it behind.",
+    title = "FLOOR SWALLOW",
+    subtitle = "Every step forward deletes the ledge behind you.",
     tiles = dedupeTiles(
       buildGroundRange(1, 4, 9),
-      buildGroundRange(17, 20, 5),
-    ),
-    reactive = listOf(
-      ReactivePlatform(
-        id = 1,
-        startX = 5f,
-        startY = 8f,
-        targetX = 5f,
-        targetY = 13f,
-        width = 2.5f,
-        behavior = ReactiveBehavior.CRUMBLE_AFTER_PASS,
-        speed = 11f,
-        vanishAfterSettle = true,
-        message = "BYE STEP 1!",
-      ),
-      ReactivePlatform(
-        id = 2,
-        startX = 9f,
-        startY = 6.5f,
-        targetX = 9f,
-        targetY = 13f,
-        width = 2.5f,
-        behavior = ReactiveBehavior.CRUMBLE_AFTER_PASS,
-        speed = 11f,
-        vanishAfterSettle = true,
-        message = "BYE STEP 2!",
-      ),
-      ReactivePlatform(
-        id = 3,
-        startX = 13f,
-        startY = 5f,
-        targetX = 13f,
-        targetY = 13f,
-        width = 2.5f,
-        behavior = ReactiveBehavior.CRUMBLE_AFTER_PASS,
-        speed = 11f,
-        vanishAfterSettle = true,
-        message = "BYE STEP 3!",
-      ),
-    ),
-    staticSpikes = listOf(
-      StaticSpike(x = if (v == 1) 17.5f else 17f, y = 4f),
-    ),
-    door = FinishDoor(baseX = 19f, baseY = 4f),
-  )
-
-  private fun level28(v: Int): LevelDefinition = chamberLevel(
-    id = 28,
-    title = "SLIPPERY TRAP",
-    subtitle = "Careful braking on polished dungeon tile.",
-    tiles = dedupeTiles(
-      buildGroundRange(1, 9, 9),
-      buildGroundRange(12, 20, 9),
-    ),
-    envZones = listOf(
-      EnvZone(id = 1, xMin = 4.5f, xMax = 16.5f, twist = EnvTwist.LOW_FRICTION, bannerText = "ICE FLOOR!"),
+      buildGroundRange(16, 20, 9),
     ),
     slidingFloors = listOf(
       SlidingFloorTrap(
         id = 1,
-        startX = 10f,
+        startX = 5f,
         startY = 9f,
-        targetX = 10f,
+        targetX = 5f,
         targetY = 12f,
-        width = 2f,
+        width = 2.5f,
         height = 3f,
-        triggerXMin = 9.0f,
-        triggerXMax = 12.2f,
-        returnAfterDelay = 1.0f,
-        message = "SLIP!",
+        triggerXMin = 4.5f,
+        triggerXMax = 9.0f,
+        triggerAfterPassX = 7.6f,
+        returnAfterDelay = 1.2f,
+        message = "YOINK!",
+      ),
+      SlidingFloorTrap(
+        id = 2,
+        startX = 9f,
+        startY = 9f,
+        targetX = 9f,
+        targetY = 12f,
+        width = 2.5f,
+        height = 3f,
+        triggerXMin = 8.5f,
+        triggerXMax = 13.0f,
+        triggerAfterPassX = 11.6f,
+        returnAfterDelay = 1.2f,
+      ),
+      SlidingFloorTrap(
+        id = 3,
+        startX = if (v == 1) 12.8f else 13f,
+        startY = 9f,
+        targetX = if (v == 1) 12.8f else 13f,
+        targetY = 12f,
+        width = 2.5f,
+        height = 3f,
+        triggerXMin = 12.5f,
+        triggerXMax = 17.0f,
+        triggerAfterPassX = 15.6f,
+        returnAfterDelay = 1.2f,
       ),
     ),
-    hiddenSpikes = listOf(
-      HiddenSpikeTrap(
+    door = FinishDoor(baseX = 18.5f, baseY = 8f),
+  )
+
+  private fun level28(v: Int): LevelDefinition = chamberLevel(
+    id = 28,
+    title = "TWO-FACED ROOM",
+    subtitle = "No switch in sight. Knock on the gate, then walk home.",
+    tiles = dedupeTiles(
+      buildGroundRange(1, 20, 9),
+      tileCol(16, 1, 6, topAtStart = false),
+    ),
+    gates = listOf(
+      GateBarrier(id = 1, x = 16f, y = 7f, heightTiles = 2, open = false),
+    ),
+    routeZones = listOf(
+      RouteDecisionZone(
         id = 1,
-        x = if (v == 2) 15f else 14f,
-        y = 8f,
-        activationDelay = 0.22f,
+        label = "KNOCK",
+        xMin = if (v == 2) 13.2f else 13.5f,
+        xMax = 15.8f,
+        popupText = "NOTHING HAPPENED?",
+      ),
+      RouteDecisionZone(
+        id = 2,
+        label = "RETURN",
+        xMin = 3.5f,
+        xMax = 6.0f,
+        requiresRouteId = 1,
+        opensGateIds = listOf(1),
+        triggersEnvTwist = EnvTwist.REVERSE_CONTROLS,
+        twistDuration = 3.6f,
+        popupText = "GATE OPEN + FLIPPED!",
       ),
     ),
     door = FinishDoor(baseX = 18.5f, baseY = 8f),
@@ -413,113 +293,87 @@ object CampaignWorld03 {
 
   private fun level29(v: Int): LevelDefinition = chamberLevel(
     id = 29,
-    title = "SKY BRIDGE SWITCH",
-    subtitle = "Ride the lift, flip the switch, don't look down.",
+    title = "SHY ESCAPE",
+    subtitle = "Don't jump too early — scare the shy ledges into bridging the gap.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 4, 9),
-      buildGroundRange(17, 20, 9),
-      tileCol(17, 1, 6, topAtStart = false),
-      buildPlatformRow(14, 16, 5),
-    ),
-    moving = listOf(
-      MovingPlatform(id = 1, startX = 5f, startY = 8f, endX = 11f, endY = 5f, width = 2.5f, speed = 2.8f),
-    ),
-    switches = listOf(
-      SwitchPlate(
-        id = 1,
-        x = if (v == 1) 15.5f else 15f,
-        y = 4f,
-        targetGateId = 1,
-        revealsPopup = "GATE OPEN!",
-      ),
-    ),
-    gates = listOf(
-      GateBarrier(id = 1, x = 17f, y = 7f, heightTiles = 2, open = false),
+      buildGroundRange(1, 5, 9),
+      buildGroundRange(15, 20, 9),
     ),
     reactive = listOf(
       ReactivePlatform(
         id = 1,
-        startX = 11.5f,
-        startY = 9f,
-        targetX = 11.5f,
-        targetY = 9f,
-        width = 5f,
-        behavior = ReactiveBehavior.APPEAR_ON_FALL,
-        startSolid = false,
-        triggerXMin = 11f,
-        triggerXMax = 16.5f,
-        triggerYMin = 7.8f,
-        message = "NICE CATCH!",
+        startX = 6f,
+        startY = 7.5f,
+        targetX = 8f,
+        targetY = 7.5f,
+        width = 2.5f,
+        behavior = ReactiveBehavior.SHY_SLIDE,
+        triggerRadius = 3.0f,
+        speed = 7.0f,
+        message = "TOO CLOSE!",
       ),
+      ReactivePlatform(
+        id = 2,
+        startX = 13f,
+        startY = 7.5f,
+        targetX = 11.5f,
+        targetY = 7.5f,
+        width = 2.5f,
+        behavior = ReactiveBehavior.SHY_SLIDE,
+        triggerRadius = 3.0f,
+        speed = 7.0f,
+        message = "WAIT UP!",
+      ),
+    ),
+    staticSpikes = listOf(
+      StaticSpike(x = if (v == 1) 16.5f else 16f, y = 8f),
     ),
     door = FinishDoor(baseX = 18.5f, baseY = 8f),
   )
 
   private fun level30(v: Int): LevelDefinition = chamberLevel(
     id = 30,
-    title = "GROUND TROLL FINALE",
-    subtitle = "Every tile in this room has trust issues.",
+    title = "WORLD THAT LIES",
+    subtitle = "World 3 Exam: Ghost wall into falling bridge into crumbling ice.",
     tiles = dedupeTiles(
-      buildGroundRange(1, 4, 9),
-      buildGroundRange(17, 20, 5),
+      buildGroundRange(1, 6, 9),
+      tileCol(6, 1, 6, topAtStart = false),
+      buildGroundRange(16, 20, 8),
     ),
-    slidingFloors = listOf(
-      SlidingFloorTrap(
-        id = 1,
-        startX = 5f,
-        startY = 9f,
-        targetX = 5f,
-        targetY = 12f,
-        width = 2f,
-        height = 3f,
-        triggerXMin = 4.2f,
-        triggerXMax = 7.5f,
-        returnAfterDelay = 1.0f,
-        message = "FIRST FLOOR!",
-      ),
+    envZones = listOf(
+      EnvZone(id = 1, xMin = 1f, xMax = 21f, twist = EnvTwist.LOW_FRICTION, bannerText = "GLACIER ROOM!"),
+    ),
+    ghostWalls = listOf(
+      GhostWall(id = 1, x = 6f, y = 7f, width = 1, height = 2),
     ),
     reactive = listOf(
       ReactivePlatform(
         id = 1,
-        startX = 8f,
-        startY = 9f,
-        targetX = 8f,
-        targetY = 9f,
-        width = 3f,
+        startX = if (v == 2) 8.2f else 8.5f,
+        startY = 8.5f,
+        targetX = if (v == 2) 8.2f else 8.5f,
+        targetY = 8.5f,
+        width = 3.5f,
         behavior = ReactiveBehavior.APPEAR_ON_FALL,
         startSolid = false,
-        triggerXMin = 7.5f,
-        triggerXMax = 11.2f,
-        triggerYMin = 7.8f,
-        message = "SAVED!",
+        triggerXMin = 7f,
+        triggerXMax = 12.5f,
+        triggerYMin = 4f,
+        message = "ICE CLOUD!",
       ),
       ReactivePlatform(
         id = 2,
-        startX = 11.5f,
-        startY = 8f,
-        targetX = 11.5f,
-        targetY = 5f,
-        width = 2f,
-        behavior = ReactiveBehavior.ELEVATOR_TEASE,
-        speed = 6.8f,
-        message = "LIFT!",
-      ),
-      ReactivePlatform(
-        id = 3,
-        startX = 14f,
-        startY = 5f,
-        targetX = 14f,
-        targetY = 13f,
+        startX = 13f,
+        startY = 7f,
+        targetX = 13f,
+        targetY = 12f,
         width = 2.5f,
         behavior = ReactiveBehavior.CRUMBLE_AFTER_PASS,
-        speed = 11f,
         vanishAfterSettle = true,
-        message = "GOODBYE!",
+        speed = 9f,
+        message = "ONE-WAY!",
       ),
     ),
-    staticSpikes = listOf(
-      StaticSpike(x = if (v == 2) 17.5f else 17f, y = 4f),
-    ),
-    door = FinishDoor(baseX = 19f, baseY = 4f, approachRule = DoorApproachRule.AFTER_FAKE_LOCK),
+    door = FinishDoor(baseX = 18.5f, baseY = 7f),
   )
 }

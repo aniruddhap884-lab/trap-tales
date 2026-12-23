@@ -274,7 +274,7 @@ fun GameCanvas(
 
         // Springs
         for (sp in engine.level.springs) {
-          drawSpring(sp.x * tilePx, sp.y * tilePx, tilePx, tilePx, sp.animTimer > 0f, palette.blockFill)
+          drawSpring(sp.currentX * tilePx, sp.y * tilePx, tilePx, tilePx, sp.animTimer > 0f, palette.blockFill)
         }
 
         // Decorative props (signposts & bushes — some innocent, some traitors!)
