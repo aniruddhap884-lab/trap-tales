@@ -430,13 +430,13 @@ class TrapSystem {
         if (!player.dead && hs.extendProgress > 0.35f) {
           val hit = if (!hs.inverted) {
             rectsOverlap(
-              player.x + 0.10f, player.y + 0.12f, player.right - 0.10f, player.bottom - 0.04f,
-              hs.x + 0.16f, hs.y - 0.62f * hs.extendProgress, hs.x + 0.84f, hs.y + 0.02f,
+              player.x + 0.12f, player.y + 0.14f, player.right - 0.12f, player.bottom - 0.04f,
+              hs.x + 0.16f, hs.y + 1f - 0.62f * hs.extendProgress, hs.x + 0.84f, hs.y + 0.98f,
             )
           } else {
             rectsOverlap(
-              player.x + 0.10f, player.y + 0.04f, player.right - 0.10f, player.bottom - 0.12f,
-              hs.x + 0.16f, hs.y + 0.98f, hs.x + 0.84f, hs.y + 1.0f + 0.62f * hs.extendProgress,
+              player.x + 0.12f, player.y + 0.04f, player.right - 0.12f, player.bottom - 0.14f,
+              hs.x + 0.16f, hs.y + 0.02f, hs.x + 0.84f, hs.y + 0.62f * hs.extendProgress,
             )
           }
           if (hit) {
@@ -635,7 +635,7 @@ class TrapSystem {
             CheckpointTroll.FAKE_SPRING -> {
               if (!cp.trollTriggered) {
                 cp.trollTriggered = true
-                player.vy = -19.8f
+                player.vy = -20.6f
                 player.onGround = false
                 player.springAirborne = true
                 player.squashX = 0.72f
@@ -693,8 +693,12 @@ class TrapSystem {
               popups.add(Triple(dd.x + 0.5f, dd.y - 0.55f, "BYE!"))
             }
             DecoyDoorBehavior.BOUNCE_UP -> {
-              player.vy = -19.2f
+              player.vy = -20.6f
               player.onGround = false
+              player.coyoteTimer = 0f
+              player.springAirborne = true
+              player.squashX = 0.72f
+              player.squashY = 1.32f
               popups.add(Triple(dd.x + 0.5f, dd.y - 0.55f, "WHEEE!"))
               bursts.add(Pair(dd.x + 0.5f, dd.y + 0.5f))
             }

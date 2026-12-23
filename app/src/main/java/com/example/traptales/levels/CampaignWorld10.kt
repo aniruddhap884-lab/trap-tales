@@ -62,7 +62,7 @@ object CampaignWorld10 {
     hiddenSpikes = listOf(
       HiddenSpikeTrap(id = 1, x = 11.5f, y = 8f, triggerXMin = 10.5f, triggerXMax = 12.6f, triggerYMin = 6.5f, triggerYMax = 9.5f, activationDelay = 0.22f),
     ),
-    door = FinishDoor(baseX = 19.0f, baseY = 9f),
+    door = FinishDoor(baseX = 19.0f, baseY = 8f),
   )
 
   private fun level92(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -80,7 +80,7 @@ object CampaignWorld10 {
     moving = listOf(
       MovingPlatform(id = 1, startX = 6.0f, startY = 7.4f, endX = 13.5f, endY = 6.2f, width = 2.0f, speed = 3.4f),
     ),
-    door = FinishDoor(baseX = 18.6f, baseY = 9f),
+    door = FinishDoor(baseX = 18.6f, baseY = 8f),
   )
 
   private fun level93(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -90,13 +90,14 @@ object CampaignWorld10 {
     tiles = buildGroundRange(1, 20, 9) +
       buildPlatformRow(5, 8, 6) +
       buildPlatformRow(13, 16, 6),
-    checkpoints = listOf(CheckpointFlag(id = 1, baseX = 10.5f, baseY = 9f, trollKind = CheckpointTroll.NORMAL)),
+    spawnX = 2.6f,
+    checkpoints = listOf(CheckpointFlag(id = 1, baseX = 10.5f, baseY = 8f, trollKind = CheckpointTroll.NORMAL)),
     rushers = listOf(
-      RushingHazard(id = 1, startX = 1.2f, startY = 8f, targetX = 10.0f, targetY = 8f, triggerXMin = 3.5f, triggerXMax = 9.5f, speed = 9.0f),
+      RushingHazard(id = 1, startX = 1.1f, startY = 8f, targetX = 10.0f, targetY = 8f, triggerXMin = 3.5f, triggerXMax = 9.5f, speed = 9.0f),
       RushingHazard(id = 2, startX = 10.5f, startY = 1f, targetX = 10.5f, targetY = 8f, triggerXMin = 9.2f, triggerXMax = 12.2f, speed = 12.5f),
-      RushingHazard(id = 3, startX = 19.5f, startY = 8f, targetX = 11.5f, targetY = 8f, triggerXMin = 12.5f, triggerXMax = 17.0f, speed = 11.8f),
+      RushingHazard(id = 3, startX = 19.7f, startY = 8f, targetX = 11.5f, targetY = 8f, triggerXMin = 12.5f, triggerXMax = 17.0f, speed = 11.8f),
     ),
-    door = FinishDoor(baseX = 19.0f, baseY = 9f),
+    door = FinishDoor(baseX = 18.1f, baseY = 8f),
   )
 
   private fun level94(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -104,26 +105,26 @@ object CampaignWorld10 {
     title = "DECOY EMPIRE",
     subtitle = "THREE LIES, ONE KEY",
     tiles = buildGroundRange(1, 20, 9) +
-      buildPlatformRow(4, 16, 5) +
-      tileCol(14, 1, 2),
-    ghostWalls = listOf(GhostWall(id = 1, x = 14f, y = 3f, width = 1, height = 2)),
+      buildPlatformRow(4, 16, 6) +
+      tileCol(14, 1, 3),
+    ghostWalls = listOf(GhostWall(id = 1, x = 14f, y = 4f, width = 1, height = 2)),
     decoyDoors = listOf(
-      DecoyDoor(id = 1, baseX = 6.5f, baseY = 9f, behavior = DecoyDoorBehavior.POOF_FAKE, armsHiddenSpikeIds = listOf(1)),
-      DecoyDoor(id = 2, baseX = 12.0f, baseY = 9f, behavior = DecoyDoorBehavior.RUN_AWAY, runOffsetX = 2.8f, triggersSwitchId = 1),
+      DecoyDoor(id = 1, baseX = 6.5f, baseY = 8f, behavior = DecoyDoorBehavior.POOF_FAKE, armsHiddenSpikeIds = listOf(1)),
+      DecoyDoor(id = 2, baseX = 12.0f, baseY = 8f, behavior = DecoyDoorBehavior.RUN_AWAY, runOffsetX = 2.8f, triggersSwitchId = 1),
       DecoyDoor(id = 3, baseX = 8.5f, baseY = 5f, behavior = DecoyDoorBehavior.BOUNCE_UP),
     ),
     switches = listOf(
-      SwitchPlate(id = 1, x = 15.2f, y = 4.0f, targetGateId = 1, revealsPopup = "SEAL 1!"),
+      SwitchPlate(id = 1, x = 15.2f, y = 5.0f, targetGateId = 1, revealsPopup = "SEAL 1!"),
       SwitchPlate(id = 2, x = 17.5f, y = 8.0f, targetGateId = 2, revealsHiddenDoor = true, hidden = true, revealsPopup = "REAL!"),
     ),
     gates = listOf(
       GateBarrier(id = 1, x = 16.0f, y = 7f, heightTiles = 2),
-      GateBarrier(id = 2, x = 4.5f, y = 7f, heightTiles = 2),
+      GateBarrier(id = 2, x = 4.6f, y = 7f, heightTiles = 2),
     ),
     hiddenSpikes = listOf(
       HiddenSpikeTrap(id = 1, x = 9.0f, y = 8f, triggerXMin = 8f, triggerXMax = 10.2f, triggerYMin = 6.5f, triggerYMax = 9.5f, armed = false),
     ),
-    door = FinishDoor(baseX = 2.5f, baseY = 9f, requiredSwitchId = 2, hiddenUntilDecoyId = 1),
+    door = FinishDoor(baseX = 3.2f, baseY = 8f, requiredSwitchId = 2, hiddenUntilDecoyId = 1),
   )
 
   private fun level95(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -145,7 +146,7 @@ object CampaignWorld10 {
       HiddenSpikeTrap(id = 1, x = 15.2f, y = 8f, triggerXMin = 14.2f, triggerXMax = 16.5f, triggerYMin = 6.5f, triggerYMax = 9.5f, activationDelay = 0.22f),
       HiddenSpikeTrap(id = 2, x = 17.2f, y = 8f, triggerXMin = 16.2f, triggerXMax = 18.2f, triggerYMin = 6.5f, triggerYMax = 9.5f, activationDelay = 0.26f),
     ),
-    door = FinishDoor(baseX = 19.0f, baseY = 9f),
+    door = FinishDoor(baseX = 19.0f, baseY = 8f),
   )
 
   private fun level96(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -160,14 +161,14 @@ object CampaignWorld10 {
     ),
     gates = listOf(GateBarrier(id = 1, x = 17.2f, y = 3f, heightTiles = 2)),
     decoyDoors = listOf(
-      DecoyDoor(id = 1, baseX = 18.4f, baseY = 9f, behavior = DecoyDoorBehavior.POOF_FAKE, armsHiddenSpikeIds = listOf(1)),
+      DecoyDoor(id = 1, baseX = 18.4f, baseY = 8f, behavior = DecoyDoorBehavior.POOF_FAKE, armsHiddenSpikeIds = listOf(1)),
     ),
     hiddenSpikes = listOf(
       HiddenSpikeTrap(id = 1, x = 15.0f, y = 8f, triggerXMin = 14.0f, triggerXMax = 16.2f, triggerYMin = 6.5f, triggerYMax = 9.5f, armed = false),
     ),
     springs = listOf(SpringPad(id = 1, x = 11.5f, y = 8.0f, bounceSpeed = -19.5f)),
     door = FinishDoor(
-      baseX = 15.0f, baseY = 5f, requiredSwitchId = 1, hiddenUntilDecoyId = 1,
+      baseX = 15.0f, baseY = 4f, requiredSwitchId = 1, hiddenUntilDecoyId = 1,
       trollHopOffsetX = -5.5f, trollHopOffsetY = 0f,
       secondHopOffsetX = 9.0f, secondHopOffsetY = 0f,
     ),
@@ -186,9 +187,9 @@ object CampaignWorld10 {
     tiles = buildGroundRange(1, 9, 9) +
       buildGroundRange(12, 20, 9) +
       buildPlatformRow(3, 8, 5) +
-      buildPlatformRow(13, 18, 5),
+      buildPlatformRow(13, 19, 5),
     checkpoints = listOf(
-      CheckpointFlag(id = 1, baseX = 12.8f, baseY = 9f, trollKind = CheckpointTroll.NORMAL),
+      CheckpointFlag(id = 1, baseX = 12.8f, baseY = 8f, trollKind = CheckpointTroll.NORMAL),
     ),
     switches = listOf(
       SwitchPlate(id = 1, x = 17.5f, y = 8.0f, targetGateId = 1, disarmsRusherIds = listOf(1), revealsPopup = "BACK LEFT!"),
@@ -202,7 +203,7 @@ object CampaignWorld10 {
       SlidingFloorTrap(id = 1, startX = 9f, startY = 9f, targetX = 9f, targetY = 12.0f, width = 3f, height = 3f, triggerXMin = 8.2f, triggerXMax = 11.8f, speed = 10.5f, returnAfterDelay = 0.9f, armed = false),
     ),
     rushers = listOf(
-      RushingHazard(id = 1, startX = 19.5f, startY = 8f, targetX = 13.0f, targetY = 8f, triggerXMin = 13.5f, triggerXMax = 16.2f, speed = 11.5f, armed = true),
+      RushingHazard(id = 1, startX = 19.7f, startY = 8f, targetX = 13.0f, targetY = 8f, triggerXMin = 13.5f, triggerXMax = 16.2f, speed = 11.5f, armed = true),
     ),
     springs = listOf(SpringPad(id = 1, x = 7.5f, y = 8.0f, bounceSpeed = -19.5f)),
     routeZones = listOf(
@@ -211,8 +212,8 @@ object CampaignWorld10 {
         onlyAfterCheckpoint = true, armsSlidingFloorIds = listOf(1), popupText = "WAY BACK CHANGED!",
       ),
     ),
-    decoyDoors = listOf(DecoyDoor(id = 1, baseX = 18.8f, baseY = 5f, behavior = DecoyDoorBehavior.POOF_FAKE)),
-    door = FinishDoor(baseX = 18.8f, baseY = 9f, requiredSwitchId = 2, hiddenUntilDecoyId = 1),
+    decoyDoors = listOf(DecoyDoor(id = 1, baseX = 18.2f, baseY = 4f, behavior = DecoyDoorBehavior.POOF_FAKE)),
+    door = FinishDoor(baseX = 18.2f, baseY = 8f, requiredSwitchId = 2, hiddenUntilDecoyId = 1),
   )
 
   /**
@@ -231,7 +232,7 @@ object CampaignWorld10 {
       buildPlatformRow(5, 13, 3) +
       tileCol(14, 1, 1),
     ghostWalls = listOf(
-      GhostWall(id = 1, x = 14f, y = 2f, width = 1, height = 2),
+      GhostWall(id = 1, x = 14f, y = 2f, width = 1, height = 4),
       GhostWall(id = 2, x = 15f, y = 7f, width = 1, height = 2),
     ),
     hiddenSpikes = listOf(
@@ -242,7 +243,7 @@ object CampaignWorld10 {
       SlidingFloorTrap(id = 1, startX = 10f, startY = 9f, targetX = 10f, targetY = 12.2f, width = 3f, height = 3f, triggerXMin = 9.2f, triggerXMax = 12.8f, speed = 11f, vanishWhenDone = true, armed = false),
     ),
     rushers = listOf(
-      RushingHazard(id = 1, startX = 19.5f, startY = 8f, targetX = 13f, targetY = 8f, triggerXMin = 13.5f, triggerXMax = 16.5f, speed = 11.8f, armed = false),
+      RushingHazard(id = 1, startX = 19.7f, startY = 8f, targetX = 13f, targetY = 8f, triggerXMin = 13.5f, triggerXMax = 16.5f, speed = 11.8f, armed = false),
     ),
     switches = listOf(
       SwitchPlate(id = 1, x = 8.5f, y = 2.0f, targetGateId = 1, disarmsRusherIds = listOf(1), disarmsSlidingFloorIds = listOf(1), revealsPopup = "PATH 1!"),
@@ -250,7 +251,7 @@ object CampaignWorld10 {
     ),
     gates = listOf(
       GateBarrier(id = 1, x = 15.0f, y = 4f, heightTiles = 2),
-      GateBarrier(id = 2, x = 17.5f, y = 7f, heightTiles = 2),
+      GateBarrier(id = 2, x = 17.0f, y = 7f, heightTiles = 2),
     ),
     routeZones = listOf(
       RouteDecisionZone(id = 1, label = "MAZE1_LOW", xMin = 3.5f, xMax = 6.2f, yMin = 6.8f, yMax = 9.5f, mutuallyExclusiveGroup = 1, armsHiddenSpikeIds = listOf(1), armsRusherIds = listOf(1)),
@@ -258,7 +259,7 @@ object CampaignWorld10 {
       RouteDecisionZone(id = 3, label = "MAZE2_MID", xMin = 11.0f, xMax = 13.5f, yMin = 3.6f, yMax = 6.2f, mutuallyExclusiveGroup = 2, armsHiddenSpikeIds = listOf(2)),
       RouteDecisionZone(id = 4, label = "MAZE2_TOP", xMin = 11.0f, xMax = 13.5f, yMin = 0.8f, yMax = 3.2f, mutuallyExclusiveGroup = 2, disarmsHiddenSpikeIds = listOf(1, 2)),
     ),
-    door = FinishDoor(baseX = 19.2f, baseY = 9f, requiredSwitchId = 2),
+    door = FinishDoor(baseX = 18.3f, baseY = 8f, requiredSwitchId = 2),
   )
 
   /**
@@ -274,12 +275,12 @@ object CampaignWorld10 {
       buildGroundRange(9, 13, 9) +
       buildGroundRange(16, 20, 9) +
       buildPlatformRow(4, 9, 5) +
-      buildPlatformRow(12, 18, 5),
+      buildPlatformRow(12, 19, 5),
     envZones = listOf(
       EnvZone(id = 1, xMin = 4.2f, xMax = 12.2f, twist = EnvTwist.REVERSE_CONTROLS, bannerText = "MASTER FLIP!"),
     ),
     checkpoints = listOf(
-      CheckpointFlag(id = 1, baseX = 10.6f, baseY = 9f, trollKind = CheckpointTroll.SLIDE_AWAY, slideOffsetX = 1.6f),
+      CheckpointFlag(id = 1, baseX = 10.6f, baseY = 8f, trollKind = CheckpointTroll.SLIDE_AWAY, slideOffsetX = 1.6f),
     ),
     slidingFloors = listOf(
       SlidingFloorTrap(id = 1, startX = 6f, startY = 9f, targetX = 6f, targetY = 12.0f, width = 3f, height = 3f, triggerXMin = 5.2f, triggerXMax = 8.6f, speed = 10.2f, returnAfterDelay = 0.9f),
@@ -290,8 +291,9 @@ object CampaignWorld10 {
       HiddenSpikeTrap(id = 2, x = 16.5f, y = 8f, triggerXMin = 15.5f, triggerXMax = 17.5f, triggerYMin = 6.5f, triggerYMax = 9.5f, activationDelay = 0.28f),
     ),
     rushers = listOf(
-      RushingHazard(id = 1, startX = 19.5f, startY = 8f, targetX = 11.0f, targetY = 8f, triggerXMin = 12.5f, triggerXMax = 16.2f, speed = 11.5f, armed = true),
+      RushingHazard(id = 1, startX = 19.7f, startY = 8f, targetX = 11.0f, targetY = 8f, triggerXMin = 12.5f, triggerXMax = 16.2f, speed = 11.5f, armed = true),
     ),
+    springs = listOf(SpringPad(id = 1, x = 3.2f, y = 8.0f, bounceSpeed = -19.5f)),
     switches = listOf(
       SwitchPlate(id = 1, x = 6.0f, y = 4.0f, targetGateId = 1, disarmsRusherIds = listOf(1), triggersFallingId = 1, revealsPopup = "MASTER!"),
     ),
@@ -303,7 +305,7 @@ object CampaignWorld10 {
       RouteDecisionZone(id = 1, label = "MASTER_POST_SAVE", xMin = 11.5f, xMax = 13.2f, yMin = 6.5f, yMax = 9.5f, onlyAfterCheckpoint = true, armsSlidingFloorIds = listOf(2)),
     ),
     door = FinishDoor(
-      baseX = 18.8f, baseY = 9f, requiredSwitchId = 1,
+      baseX = 18.2f, baseY = 8f, requiredSwitchId = 1,
       trollHopOffsetX = -3.0f, trollHopOffsetY = 0f,
       secondHopOffsetX = 3.0f, secondHopOffsetY = -4.0f,
     ),
@@ -327,15 +329,15 @@ object CampaignWorld10 {
       buildGroundRange(12, 20, 9) +
       buildPlatformRow(4, 14, 6) +
       buildPlatformRow(5, 13, 3) +
-      buildPlatformRow(15, 19, 5) +
+      buildPlatformRow(14, 19, 5) +
       tileCol(14, 1, 1),
     envZones = listOf(
       EnvZone(id = 1, xMin = 4.5f, xMax = 12.8f, yMin = 6.8f, yMax = 9.5f, twist = EnvTwist.REVERSE_CONTROLS, bannerText = "LOW: REVERSED"),
       EnvZone(id = 2, xMin = 4.5f, xMax = 12.8f, yMin = 0.8f, yMax = 3.4f, twist = EnvTwist.LOW_GRAVITY, bannerText = "HIGH: FLOAT"),
     ),
-    ghostWalls = listOf(GhostWall(id = 1, x = 14f, y = 2f, width = 1, height = 2)),
+    ghostWalls = listOf(GhostWall(id = 1, x = 14f, y = 2f, width = 1, height = 3)),
     checkpoints = listOf(
-      CheckpointFlag(id = 1, baseX = 12.4f, baseY = 9f, trollKind = CheckpointTroll.JOKE_SAVE),
+      CheckpointFlag(id = 1, baseX = 12.4f, baseY = 8f, trollKind = CheckpointTroll.JOKE_SAVE),
     ),
     slidingFloors = listOf(
       SlidingFloorTrap(id = 1, startX = 9f, startY = 9f, targetX = 9f, targetY = 12.0f, width = 3f, height = 3f, triggerXMin = 8.2f, triggerXMax = 11.8f, speed = 10.5f, returnAfterDelay = 0.9f, armed = false),
@@ -346,15 +348,15 @@ object CampaignWorld10 {
       HiddenSpikeTrap(id = 2, x = 16.2f, y = 4f, triggerXMin = 15.2f, triggerXMax = 17.2f, triggerYMin = 1.8f, triggerYMax = 5.4f, activationDelay = 0.24f, armed = false),
     ),
     rushers = listOf(
-      RushingHazard(id = 1, startX = 19.5f, startY = 8f, targetX = 12.0f, targetY = 8f, triggerXMin = 13.2f, triggerXMax = 16.5f, speed = 11.8f, armed = false),
+      RushingHazard(id = 1, startX = 19.7f, startY = 8f, targetX = 12.0f, targetY = 8f, triggerXMin = 13.2f, triggerXMax = 16.5f, speed = 11.8f, armed = false),
     ),
     falling = listOf(
       FallingBlockTrap(id = 1, startX = 8.0f, startY = 1f, triggerXMin = 7f, triggerXMax = 9.2f, triggerYMax = 9.5f, groundStopY = 8f, confettiOnly = true),
     ),
     decoyDoors = listOf(
-      DecoyDoor(id = 1, baseX = 15.5f, baseY = 9f, behavior = DecoyDoorBehavior.POOF_FAKE, armsHiddenSpikeIds = listOf(1)),
-      DecoyDoor(id = 2, baseX = 10.5f, baseY = 6f, behavior = DecoyDoorBehavior.RUN_AWAY, runOffsetX = 2.0f, triggersSwitchId = 1),
-      DecoyDoor(id = 3, baseX = 17.0f, baseY = 9f, behavior = DecoyDoorBehavior.BOUNCE_UP),
+      DecoyDoor(id = 1, baseX = 15.5f, baseY = 8f, behavior = DecoyDoorBehavior.POOF_FAKE, armsHiddenSpikeIds = listOf(1)),
+      DecoyDoor(id = 2, baseX = 10.5f, baseY = 5f, behavior = DecoyDoorBehavior.RUN_AWAY, runOffsetX = 2.0f, triggersSwitchId = 1),
+      DecoyDoor(id = 3, baseX = 17.0f, baseY = 8f, behavior = DecoyDoorBehavior.BOUNCE_UP),
     ),
     switches = listOf(
       SwitchPlate(id = 1, x = 11.8f, y = 2.0f, targetGateId = 1, disarmsRusherIds = listOf(1), disarmsSlidingFloorIds = listOf(2), revealsHiddenDoor = true, revealsPopup = "FINAL KEY!"),
@@ -368,7 +370,7 @@ object CampaignWorld10 {
     ),
     decor = listOf(DecorProp(3.5f, 8f, DecorKind.SIGN_RIGHT, flipsOnApproach = true)),
     door = FinishDoor(
-      baseX = 18.8f, baseY = 5f, requiredSwitchId = 1, hiddenUntilDecoyId = 1,
+      baseX = 18.2f, baseY = 4f, requiredSwitchId = 1, hiddenUntilDecoyId = 1,
       trollHopOffsetX = -3.0f, trollHopOffsetY = 0f,
       secondHopOffsetX = 3.0f, secondHopOffsetY = 4.0f,
     ),

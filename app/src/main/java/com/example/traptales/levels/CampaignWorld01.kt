@@ -58,7 +58,7 @@ object CampaignWorld01 {
       HiddenSpikeTrap(id = 1, x = 10f, y = 5f, triggerXMin = 9.0f, triggerXMax = 11.4f, triggerYMin = 3f, triggerYMax = 6.6f),
     ),
     decor = listOf(DecorProp(5f, 8f, DecorKind.SIGN_RIGHT, flipsOnApproach = true)),
-    door = FinishDoor(baseX = 18.2f, baseY = 9f),
+    door = FinishDoor(baseX = 18.2f, baseY = 8f),
   )
 
   private fun level02(v: Int) = chamberLevel(
@@ -82,7 +82,7 @@ object CampaignWorld01 {
     ),
     rushers = listOf(
       RushingHazard(
-        id = 1, startX = 16f, startY = 2f, targetX = 16f, targetY = 8f,
+        id = 1, startX = 16f, startY = 1f, targetX = 16f, targetY = 8f,
         width = 1f, height = 1f,
         triggerXMin = 14.5f, triggerXMax = 17.5f, triggerYMin = 6.5f, triggerYMax = 9.8f,
         speed = 11f, armed = false,
@@ -100,7 +100,7 @@ object CampaignWorld01 {
         disarmsRusherIds = listOf(1), disarmsHiddenSpikeIds = listOf(1), popupText = "HIGH CHOSEN",
       ),
     ),
-    door = FinishDoor(baseX = 18.4f, baseY = 9f),
+    door = FinishDoor(baseX = 18.4f, baseY = 8f),
   )
 
   private fun level03(v: Int) = chamberLevel(
@@ -122,7 +122,7 @@ object CampaignWorld01 {
     hiddenSpikes = listOf(
       HiddenSpikeTrap(id = 1, x = if (v % 2 == 0) 12f else 13f, y = 8f, triggerXMin = 11.2f, triggerXMax = 13.8f, triggerYMin = 6.5f, triggerYMax = 9.5f),
     ),
-    door = FinishDoor(baseX = 14.5f, baseY = 9f, trollHopOffsetX = 4.0f),
+    door = FinishDoor(baseX = 14.5f, baseY = 8f, trollHopOffsetX = 4.0f),
   )
 
   private fun level04(v: Int) = chamberLevel(
@@ -148,7 +148,7 @@ object CampaignWorld01 {
       HiddenSpikeTrap(id = 1, x = if (v % 2 == 0) 16f else 17f, y = 8f, triggerXMin = 14.8f, triggerXMax = 17.8f, triggerYMin = 6.5f, triggerYMax = 9.5f),
     ),
     staticSpikes = listOf(StaticSpike(x = 10f, y = 5f)),
-    door = FinishDoor(baseX = 18.6f, baseY = 9f),
+    door = FinishDoor(baseX = 18.6f, baseY = 8f),
   )
 
   private fun level05(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -173,7 +173,7 @@ object CampaignWorld01 {
         confettiOnly = true,
       ),
     ),
-    door = FinishDoor(baseX = 18.3f, baseY = 9f),
+    door = FinishDoor(baseX = 18.3f, baseY = 8f),
   )
 
   private fun level06(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -185,7 +185,7 @@ object CampaignWorld01 {
       buildPlatformRow(8, 11, 7),
     decoyDoors = listOf(
       DecoyDoor(
-        id = 1, baseX = 17.5f, baseY = 9f,
+        id = 1, baseX = 17.5f, baseY = 8f,
         behavior = DecoyDoorBehavior.POOF_FAKE,
         armsHiddenSpikeIds = listOf(1),
       ),
@@ -194,7 +194,7 @@ object CampaignWorld01 {
       HiddenSpikeTrap(id = 1, x = 13f, y = 8f, triggerXMin = 11.8f, triggerXMax = 14.5f, triggerYMin = 6.6f, triggerYMax = 9.5f, armed = false),
     ),
     springs = listOf(SpringPad(id = 1, x = 9.5f, y = 6.0f, bounceSpeed = -18.0f)),
-    door = FinishDoor(baseX = 17.5f, baseY = 5f, hiddenUntilDecoyId = 1),
+    door = FinishDoor(baseX = 17.5f, baseY = 4f, hiddenUntilDecoyId = 1),
   )
 
   private fun level07(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -203,7 +203,8 @@ object CampaignWorld01 {
     subtitle = "CHOOSE WISELY",
     tiles = buildGroundRange(1, 14, 9) +
       buildGroundRange(16, 20, 9) +
-      buildPlatformRow(5, 13, 6) +
+      buildPlatformRow(5, 7, 6) +
+      buildPlatformRow(10, 13, 6) +
       tileCol(12, 1, 4) +
       buildPlatformRow(15, 20, 4),
     ghostWalls = listOf(GhostWall(id = 1, x = 12f, y = 7f, width = 1, height = 2)),
@@ -223,7 +224,7 @@ object CampaignWorld01 {
       ),
     ),
     staticSpikes = listOf(StaticSpike(x = 6f, y = 8f)),
-    door = FinishDoor(baseX = 18.8f, baseY = 9f, requiredSwitchId = 1),
+    door = FinishDoor(baseX = 18.8f, baseY = 8f, requiredSwitchId = 1),
   )
 
   private fun level08(v: Int) = chamberLevel(
@@ -251,7 +252,7 @@ object CampaignWorld01 {
     disappearing = listOf(
       DisappearingPlatform(id = 1, x = 9f, y = 9f, width = 2f, vanishDelay = 0.36f, respawnDelay = 2.0f),
     ),
-    door = FinishDoor(baseX = 18.8f, baseY = 9f),
+    door = FinishDoor(baseX = 18.8f, baseY = 8f),
   )
 
   private fun level09(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -274,7 +275,7 @@ object CampaignWorld01 {
     gates = listOf(GateBarrier(id = 1, x = 16.5f, y = 7f, heightTiles = 2)),
     rushers = listOf(
       RushingHazard(
-        id = 1, startX = 19f, startY = 8f, targetX = 11f, targetY = 8f,
+        id = 1, startX = 19.6f, startY = 8f, targetX = 11f, targetY = 8f,
         width = 1f, height = 1f, triggerXMin = 12.2f, triggerXMax = 15.5f,
         speed = 10.5f, armed = true,
       ),
@@ -286,7 +287,7 @@ object CampaignWorld01 {
         triggeredByExternal = true, safeAfterLand = true,
       ),
     ),
-    door = FinishDoor(baseX = 18.6f, baseY = 9f),
+    door = FinishDoor(baseX = 18.0f, baseY = 8f),
   )
 
   private fun level10(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -298,7 +299,7 @@ object CampaignWorld01 {
       buildPlatformRow(5, 11, 6) +
       buildPlatformRow(14, 18, 6),
     checkpoints = listOf(
-      CheckpointFlag(id = 1, baseX = 12.6f, baseY = 9f, trollKind = CheckpointTroll.JOKE_SAVE),
+      CheckpointFlag(id = 1, baseX = 12.6f, baseY = 8f, trollKind = CheckpointTroll.JOKE_SAVE),
     ),
     slidingFloors = listOf(
       SlidingFloorTrap(
@@ -313,7 +314,7 @@ object CampaignWorld01 {
       ),
     ),
     decoyDoors = listOf(
-      DecoyDoor(id = 1, baseX = 16.0f, baseY = 6f, behavior = DecoyDoorBehavior.POOF_FAKE, armsHiddenSpikeIds = listOf(1)),
+      DecoyDoor(id = 1, baseX = 16.0f, baseY = 5f, behavior = DecoyDoorBehavior.POOF_FAKE, armsHiddenSpikeIds = listOf(1)),
     ),
     hiddenSpikes = listOf(
       HiddenSpikeTrap(id = 1, x = 14.2f, y = 5f, triggerXMin = 13.5f, triggerXMax = 15.2f, triggerYMin = 3f, triggerYMax = 6.5f, armed = false),
@@ -334,6 +335,6 @@ object CampaignWorld01 {
         onlyAfterCheckpoint = true, armsSlidingFloorIds = listOf(2), popupText = "CHANGED!",
       ),
     ),
-    door = FinishDoor(baseX = 18.2f, baseY = 9f, trollHopOffsetY = -3f, trollHopOffsetX = -0.2f),
+    door = FinishDoor(baseX = 18.2f, baseY = 8f, trollHopOffsetY = -3f, trollHopOffsetX = -0.2f),
   )
 }

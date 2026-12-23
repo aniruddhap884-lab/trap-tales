@@ -44,7 +44,7 @@ object CampaignWorld04 {
       HiddenSpikeTrap(id = 2, x = 11.0f, y = 8f, triggerXMin = 10.0f, triggerXMax = 12.2f, triggerYMin = 6.6f, triggerYMax = 9.5f, activationDelay = 0.42f),
       HiddenSpikeTrap(id = 3, x = 15.0f, y = 8f, triggerXMin = 14.0f, triggerXMax = 16.2f, triggerYMin = 6.6f, triggerYMax = 9.5f, activationDelay = 0.38f),
     ),
-    door = FinishDoor(baseX = 18.6f, baseY = 9f),
+    door = FinishDoor(baseX = 18.6f, baseY = 8f),
   )
 
   private fun level32(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -64,7 +64,7 @@ object CampaignWorld04 {
     hiddenSpikes = listOf(
       HiddenSpikeTrap(id = 1, x = 12f, y = 8f, triggerXMin = 11f, triggerXMax = 13.2f, triggerYMin = 6.6f, triggerYMax = 9.5f, activationDelay = 0.32f),
     ),
-    door = FinishDoor(baseX = 18.6f, baseY = 9f),
+    door = FinishDoor(baseX = 18.6f, baseY = 8f),
   )
 
   private fun level33(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -75,10 +75,10 @@ object CampaignWorld04 {
       buildGroundRange(13, 20, 9) +
       buildPlatformRow(7, 9, 6),
     rushers = listOf(
-      RushingHazard(id = 1, startX = 19.5f, startY = 8f, targetX = 4.0f, targetY = 8f, triggerXMin = 6.0f, triggerXMax = 12.0f, speed = 11.2f),
+      RushingHazard(id = 1, startX = 19.6f, startY = 8f, targetX = 4.0f, targetY = 8f, triggerXMin = 6.0f, triggerXMax = 12.0f, speed = 11.2f),
     ),
     staticSpikes = listOf(StaticSpike(x = 8f, y = 5f)),
-    door = FinishDoor(baseX = 18.6f, baseY = 9f),
+    door = FinishDoor(baseX = 18.0f, baseY = 8f),
   )
 
   private fun level34(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -93,7 +93,7 @@ object CampaignWorld04 {
       DisappearingPlatform(id = 3, x = 11.1f, y = 6.5f, width = 2f, vanishDelay = 0.36f, respawnDelay = 1.9f),
       DisappearingPlatform(id = 4, x = 14.5f, y = 7.8f, width = 2f, vanishDelay = 0.40f, respawnDelay = 1.9f),
     ),
-    door = FinishDoor(baseX = 18.8f, baseY = 9f),
+    door = FinishDoor(baseX = 18.8f, baseY = 8f),
   )
 
   private fun level35(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -108,7 +108,7 @@ object CampaignWorld04 {
       MovingPlatform(id = 1, startX = 5.0f, startY = 7.2f, endX = 9.5f, endY = 7.2f, width = 2.2f, speed = 2.8f),
       MovingPlatform(id = 2, startX = 14.0f, startY = 5.6f, endX = 10.0f, endY = 5.6f, width = 2.2f, speed = 3.2f),
     ),
-    door = FinishDoor(baseX = 18.6f, baseY = 9f),
+    door = FinishDoor(baseX = 18.6f, baseY = 8f),
   )
 
   private fun level36(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -122,7 +122,7 @@ object CampaignWorld04 {
       FallingBlockTrap(id = 2, startX = 10.0f, startY = 1f, width = 2f, height = 1f, triggerXMin = 7.5f, triggerXMax = 11.5f, triggerYMax = 10f, groundStopY = 7.5f, safeAfterLand = true),
       FallingBlockTrap(id = 3, startX = 13.5f, startY = 1f, width = 2f, height = 1f, triggerXMin = 11.0f, triggerXMax = 15.0f, triggerYMax = 10f, groundStopY = 8.5f, safeAfterLand = true),
     ),
-    door = FinishDoor(baseX = 18.5f, baseY = 9f),
+    door = FinishDoor(baseX = 18.5f, baseY = 8f),
   )
 
   private fun level37(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -132,13 +132,14 @@ object CampaignWorld04 {
     tiles = buildGroundRange(1, 20, 9) +
       buildPlatformRow(6, 8, 6) +
       buildPlatformRow(13, 15, 6),
+    spawnX = 2.8f,
     rushers = listOf(
-      RushingHazard(id = 1, startX = 1.2f, startY = 8f, targetX = 17.5f, targetY = 8f, triggerXMin = 4.0f, triggerXMax = 16.0f, speed = 8.2f),
+      RushingHazard(id = 1, startX = 1.1f, startY = 8f, targetX = 17.5f, targetY = 8f, triggerXMin = 4.0f, triggerXMax = 16.0f, speed = 8.2f),
     ),
     hiddenSpikes = listOf(
       HiddenSpikeTrap(id = 1, x = 10.5f, y = 8f, triggerXMin = 9.5f, triggerXMax = 11.8f, triggerYMin = 6.5f, triggerYMax = 9.5f, activationDelay = 0.28f),
     ),
-    door = FinishDoor(baseX = 19.0f, baseY = 9f),
+    door = FinishDoor(baseX = 19.0f, baseY = 8f),
   )
 
   private fun level38(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -152,9 +153,9 @@ object CampaignWorld04 {
       MovingPlatform(id = 1, startX = 7.0f, startY = 8.5f, endX = 7.0f, endY = 4.2f, width = 2.6f, speed = 2.8f),
     ),
     rushers = listOf(
-      RushingHazard(id = 1, startX = 19.5f, startY = 3f, targetX = 10.0f, targetY = 3f, triggerXMin = 11.0f, triggerXMax = 16.5f, triggerYMin = 1f, triggerYMax = 4.8f, speed = 11.0f),
+      RushingHazard(id = 1, startX = 19.6f, startY = 3f, targetX = 10.0f, targetY = 3f, triggerXMin = 11.0f, triggerXMax = 16.5f, triggerYMin = 1f, triggerYMax = 4.8f, speed = 11.0f),
     ),
-    door = FinishDoor(baseX = 18.6f, baseY = 4f),
+    door = FinishDoor(baseX = 18.0f, baseY = 3f),
   )
 
   private fun level39(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -173,7 +174,7 @@ object CampaignWorld04 {
     hiddenSpikes = listOf(
       HiddenSpikeTrap(id = 1, x = 15.5f, y = 8f, triggerXMin = 14.5f, triggerXMax = 16.8f, triggerYMin = 6.5f, triggerYMax = 9.5f, activationDelay = 0.30f),
     ),
-    door = FinishDoor(baseX = 18.8f, baseY = 9f),
+    door = FinishDoor(baseX = 18.8f, baseY = 8f),
   )
 
   private fun level40(@Suppress("UNUSED_PARAMETER") v: Int) = chamberLevel(
@@ -184,17 +185,17 @@ object CampaignWorld04 {
       buildGroundRange(9, 12, 9) +
       buildGroundRange(16, 20, 9) +
       buildPlatformRow(10, 12, 6),
-    checkpoints = listOf(CheckpointFlag(id = 1, baseX = 10.5f, baseY = 9f, trollKind = CheckpointTroll.NORMAL)),
+    checkpoints = listOf(CheckpointFlag(id = 1, baseX = 10.5f, baseY = 8f, trollKind = CheckpointTroll.NORMAL)),
     slidingFloors = listOf(
       SlidingFloorTrap(id = 1, startX = 6f, startY = 9f, targetX = 6f, targetY = 12.0f, width = 3f, height = 3f, triggerXMin = 5.2f, triggerXMax = 8.5f, speed = 10f, returnAfterDelay = 0.95f),
       SlidingFloorTrap(id = 2, startX = 13f, startY = 9f, targetX = 13f, targetY = 12.0f, width = 3f, height = 3f, triggerXMin = 12.2f, triggerXMax = 15.5f, speed = 10.5f, returnAfterDelay = 0.9f),
     ),
     rushers = listOf(
-      RushingHazard(id = 1, startX = 19.5f, startY = 8f, targetX = 11f, targetY = 8f, triggerXMin = 12.5f, triggerXMax = 16.5f, speed = 11.2f),
+      RushingHazard(id = 1, startX = 19.6f, startY = 8f, targetX = 11f, targetY = 8f, triggerXMin = 12.5f, triggerXMax = 16.5f, speed = 11.2f),
     ),
     hiddenSpikes = listOf(
       HiddenSpikeTrap(id = 1, x = 16.8f, y = 8f, triggerXMin = 15.8f, triggerXMax = 17.8f, triggerYMin = 6.5f, triggerYMax = 9.5f, activationDelay = 0.34f),
     ),
-    door = FinishDoor(baseX = 18.6f, baseY = 9f, trollHopOffsetX = -1.8f, trollHopOffsetY = 0f),
+    door = FinishDoor(baseX = 18.0f, baseY = 8f, trollHopOffsetX = -1.6f, trollHopOffsetY = 0f),
   )
 }

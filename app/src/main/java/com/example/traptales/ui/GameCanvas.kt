@@ -211,8 +211,9 @@ fun GameCanvas(
         // Hidden spikes popping cleanly out of floors/ceilings
         for (hs in engine.level.hiddenSpikes) {
           if (hs.extendProgress <= 0.02f) continue
-          val sy = if (!hs.inverted) (hs.y - hs.extendProgress * 0.96f) * tilePx else (hs.y + 0.04f + hs.extendProgress * 0.96f) * tilePx
-          drawSpikes(hs.x * tilePx, sy, tilePx, tilePx, hs.inverted, palette.blockFill, palette.hazardColor, spikePath)
+          val drawH = tilePx * hs.extendProgress
+          val sy = if (!hs.inverted) (hs.y + 1f - hs.extendProgress) * tilePx else hs.y * tilePx
+          drawSpikes(hs.x * tilePx, sy, tilePx, drawH, hs.inverted, palette.blockFill, palette.hazardColor, spikePath)
         }
 
         // Static spikes

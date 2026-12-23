@@ -39,7 +39,7 @@ class PlayerController {
     const val GRAVITY = 38.5f           // tiles / sec^2
     const val FALL_GRAVITY_MULT = 1.28f // snappier descent
     const val MAX_FALL_SPEED = 18.5f
-    const val JUMP_SPEED = -15.4f       // height = v^2 / 2g ~= 3.08 tiles!
+    const val JUMP_SPEED = -16.0f       // discrete 60fps height ~= 3.20 tiles (clears 3-tile ledges)
     const val JUMP_CUT_MULT = 0.50f
     const val SPRING_SPEED = -20.5f     // height ~= 5.45 tiles!
 
