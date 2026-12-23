@@ -15,6 +15,7 @@ import com.example.traptales.traps.GhostWall
 import com.example.traptales.traps.HiddenSpikeTrap
 import com.example.traptales.traps.MovingPlatform
 import com.example.traptales.traps.ReactivePlatform
+import com.example.traptales.traps.RouteDecisionZone
 import com.example.traptales.traps.RushingHazard
 import com.example.traptales.traps.SlidingFloorTrap
 import com.example.traptales.traps.SpringPad
@@ -72,6 +73,7 @@ data class LevelDefinition(
   val decoyDoors: List<DecoyDoor> = emptyList(),
   val envZones: List<EnvZone> = emptyList(),
   val decor: List<DecorProp> = emptyList(),
+  val routeZones: List<RouteDecisionZone> = emptyList(),
   val door: FinishDoor,
 )
 

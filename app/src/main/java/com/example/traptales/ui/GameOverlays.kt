@@ -520,9 +520,9 @@ private fun PixelConfettiLayer(
       val h = if (i % 3 == 0) 6f else 10f
       val sway = cos(elapsedTime * 4f + i)
       drawRect(
-        color = colors[i % colors.size].copy(alpha = 0.85f),
+        color = colors[i % colors.size].copy(alpha = 0.90f),
         topLeft = Offset(px, py),
-        size = Size(w * (0.4f + kotlin.math.abs(sway) * 0.6f), h),
+        size = Size((w * (0.45f + kotlin.math.abs(sway) * 0.55f)).coerceAtLeast(4f), h),
       )
     }
   }

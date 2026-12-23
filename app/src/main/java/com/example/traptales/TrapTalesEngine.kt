@@ -497,6 +497,7 @@ class TrapTalesEngine(
       decoyDoors = level.decoyDoors,
       envZones = level.envZones,
       decor = level.decor,
+      routeZones = level.routeZones,
       door = level.door,
     )
 
@@ -516,8 +517,9 @@ class TrapTalesEngine(
       baseInput
     }
     val gravityMult = if (activeTwist == EnvTwist.LOW_GRAVITY) 0.56f else 1f
+    val frictionMult = if (activeTwist == EnvTwist.LOW_FRICTION) 0.16f else 1f
 
-    val moveResult = playerController.update(player, effectiveInput, frameSolids, dt, gravityMult)
+    val moveResult = playerController.update(player, effectiveInput, frameSolids, dt, gravityMult, frictionMult)
 
     // Keep player inside horizontal world bounds
     player.x = player.x.coerceIn(0f, (level.widthTiles - player.width).coerceAtLeast(0f))

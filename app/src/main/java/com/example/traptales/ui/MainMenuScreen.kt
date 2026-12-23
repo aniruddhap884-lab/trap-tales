@@ -1,6 +1,6 @@
 package com.example.traptales.ui
 
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -35,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -57,12 +57,9 @@ import com.example.ui.theme.SkyCyan
 import com.example.ui.theme.SkyCyanBright
 import com.example.ui.theme.SkyCyanDark
 import com.example.ui.theme.VoidInk
-import kotlin.math.sin
 
 /**
- * Rebuilt Main Menu overlay rendered over the living MenuBackgroundCanvas diorama.
- * Crisp pixel-art hierarchy: top stats & audio controls, floating animated logo,
- * and bold beveled Play / Levels / Settings buttons.
+ * Clean flat-minimalist Level Devil Main Menu floating over the animated warm chamber diorama.
  */
 @Composable
 fun MainMenuScreen(
@@ -77,17 +74,17 @@ fun MainMenuScreen(
 ) {
   val bobTransition = rememberInfiniteTransition(label = "title_bob_transition")
   val titleBobPx by bobTransition.animateFloat(
-    initialValue = -10f,
-    targetValue = 10f,
+    initialValue = -5f,
+    targetValue = 5f,
     animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 1400, easing = LinearEasing),
+      animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
       repeatMode = RepeatMode.Reverse,
     ),
     label = "title_bob",
   )
   val entrance by animateFloatAsState(
     targetValue = 1f,
-    animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
+    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
     label = "menu_entrance",
   )
 
@@ -96,9 +93,8 @@ fun MainMenuScreen(
       .fillMaxSize()
       .windowInsetsPadding(WindowInsets.statusBars)
       .windowInsetsPadding(WindowInsets.navigationBars)
-      .padding(horizontal = 20.dp, vertical = 12.dp),
+      .padding(horizontal = 22.dp, vertical = 14.dp),
   ) {
-    // TOP BAR: Progress stats (left) + Quick SFX / Music / Settings buttons (right)
     Row(
       modifier = Modifier
         .fillMaxWidth()
@@ -115,15 +111,15 @@ fun MainMenuScreen(
           glyph = PixelGlyph.CHECK,
           glyphColor = LeafEmerald,
           textColor = CreamWhite,
-          borderColor = LeafEmerald.copy(alpha = 0.65f),
+          borderColor = VoidInk,
         )
         if (saveData.totalDeaths > 0) {
           PixelBadge(
             text = "${saveData.totalDeaths}",
             glyph = PixelGlyph.SKULL,
             glyphColor = HeroCoral,
-            textColor = HeroCoralBright,
-            borderColor = HeroCoral.copy(alpha = 0.6f),
+            textColor = CreamWhite,
+            borderColor = VoidInk,
           )
         }
       }
@@ -137,7 +133,7 @@ fun MainMenuScreen(
           contentDescription = stringResource(R.string.cd_sfx),
           onClick = onToggleSfx,
           fill = if (sfxEnabled) PanelSlate else LockedDark,
-          highlight = if (sfxEnabled) SkyCyan else LockedGray,
+          highlight = PanelHighlight,
           iconColor = if (sfxEnabled) CreamWhite else HeroCoralBright,
           modifier = Modifier.testTag("sfx_toggle_button"),
         )
@@ -146,7 +142,7 @@ fun MainMenuScreen(
           contentDescription = stringResource(R.string.cd_music),
           onClick = onToggleMusic,
           fill = if (musicEnabled) PanelSlate else LockedDark,
-          highlight = if (musicEnabled) CoinGold else LockedGray,
+          highlight = PanelHighlight,
           iconColor = if (musicEnabled) CoinGold else HeroCoralBright,
           modifier = Modifier.testTag("music_toggle_button"),
         )
@@ -162,21 +158,19 @@ fun MainMenuScreen(
       }
     }
 
-    // CENTER: Distinctive stacked pixel-art logo + action buttons
     Column(
       modifier = Modifier
         .align(Alignment.Center)
-        .offset(y = (-14).dp)
+        .offset(y = (-16).dp)
         .graphicsLayer {
           scaleX = entrance
           scaleY = entrance
         },
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      // Animated hero logo block
       Row(
         modifier = Modifier.graphicsLayer { translationY = titleBobPx },
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Box(
@@ -186,69 +180,68 @@ fun MainMenuScreen(
               borderTop = HeroCoralBright,
               borderBottom = HeroCoralDark,
               outline = VoidInk,
-              shadowDepthDp = 6.dp,
-              bevelDp = 3.dp,
-              outlineDp = 4.dp,
+              shadowDepthDp = 5.dp,
+              outlineDp = 3.5.dp,
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
           PixelOutlinedTitle(
             text = stringResource(R.string.title_trap),
             color = CreamWhite,
-            fontSizeSp = 36f,
-            shadowOffsetDp = 3.dp,
-            shadowColor = HeroCoralDark,
+            fontSizeSp = 38f,
+            shadowOffsetDp = 2.5.dp,
+            shadowColor = VoidInk,
           )
         }
         Box(
           modifier = Modifier
             .pixelBevelBox(
-              fill = CoinGold,
-              borderTop = Color(0xFFFFF099),
-              borderBottom = Color(0xFFD97E18),
+              fill = VoidInk,
+              borderTop = PanelSlate,
+              borderBottom = VoidInk,
               outline = VoidInk,
-              shadowDepthDp = 6.dp,
-              bevelDp = 3.dp,
-              outlineDp = 4.dp,
+              shadowDepthDp = 5.dp,
+              outlineDp = 3.5.dp,
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
           PixelOutlinedTitle(
             text = stringResource(R.string.title_tales),
-            color = VoidInk,
-            fontSizeSp = 36f,
-            shadowOffsetDp = 2.dp,
-            shadowColor = Color(0x88FFFFFF),
+            color = CreamWhite,
+            fontSizeSp = 38f,
+            shadowOffsetDp = 0.dp,
+            shadowColor = Color.Transparent,
           )
         }
       }
 
       Spacer(modifier = Modifier.height(10.dp))
 
-      // Crisp subtitle ribbon
       Box(
         modifier = Modifier
           .pixelBevelBox(
-            fill = PanelSlateDeep.copy(alpha = 0.92f),
-            borderTop = SkyCyan.copy(alpha = 0.8f),
+            fill = PanelSlateDeep,
+            borderTop = PanelSlate,
             borderBottom = VoidInk,
             outline = VoidInk,
-            shadowDepthDp = 3.dp,
-            bevelDp = 1.5.dp,
+            shadowDepthDp = 2.dp,
             outlineDp = 2.dp,
           )
-          .padding(horizontal = 14.dp, vertical = 5.dp),
+          .padding(horizontal = 14.dp, vertical = 4.dp),
       ) {
         Text(
           text = stringResource(R.string.title_subtitle),
-          style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 1.4.sp),
+          style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.4.sp,
+          ),
           color = CreamWhite,
         )
       }
 
       Spacer(modifier = Modifier.height(22.dp))
 
-      // Primary CTA + Secondary Buttons row
       Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -257,14 +250,14 @@ fun MainMenuScreen(
           text = stringResource(R.string.btn_play),
           onClick = onPlay,
           icon = PixelGlyph.PLAY,
-          fill = LeafEmerald,
-          highlight = LeafEmeraldBright,
-          shade = LeafDark,
-          contentColor = VoidInk,
-          fontSizeSp = 15f,
+          fill = VoidInk,
+          highlight = PanelSlate,
+          shade = VoidInk,
+          contentColor = CreamWhite,
+          fontSizeSp = 17f,
           modifier = Modifier
-            .width(176.dp)
-            .height(58.dp)
+            .width(172.dp)
+            .height(56.dp)
             .testTag("play_button"),
         )
 
@@ -276,10 +269,10 @@ fun MainMenuScreen(
           highlight = SkyCyanBright,
           shade = SkyCyanDark,
           contentColor = VoidInk,
-          fontSizeSp = 13f,
+          fontSizeSp = 15f,
           modifier = Modifier
-            .width(164.dp)
-            .height(58.dp)
+            .width(158.dp)
+            .height(56.dp)
             .testTag("levels_button"),
         )
 
@@ -291,10 +284,10 @@ fun MainMenuScreen(
           highlight = PanelHighlight,
           shade = PanelSlateDeep,
           contentColor = CreamWhite,
-          fontSizeSp = 11f,
+          fontSizeSp = 14f,
           modifier = Modifier
-            .width(152.dp)
-            .height(58.dp)
+            .width(146.dp)
+            .height(56.dp)
             .testTag("settings_button"),
         )
       }

@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -42,10 +43,7 @@ import com.example.ui.theme.SkyCyan
 import com.example.ui.theme.VoidInk
 
 /**
- * Rebuilt tactile pixel-art arcade controls for landscape Android play.
- * - Multi-touch sliding Left/Right cluster in one seamless pointer zone.
- * - Crisp beveled octagonal-feeling coral Jump cap button with press-down drop physics.
- * - Only mounted during ScreenPhase.PLAYING so zero touches leak through menus.
+ * Clean flat-minimalist Level Devil touch controls.
  */
 @Composable
 fun TouchControls(
@@ -68,7 +66,6 @@ fun TouchControls(
       .windowInsetsPadding(WindowInsets.navigationBars)
       .padding(horizontal = 20.dp, vertical = 14.dp),
   ) {
-    // Left / Right directional arcade pad cluster
     Row(
       modifier = Modifier
         .align(Alignment.BottomStart)
@@ -97,36 +94,35 @@ fun TouchControls(
             }
           }
         },
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      ArcadeDirectionPad(
+      MinimalDirectionPad(
         glyph = PixelGlyph.ARROW_LEFT,
         pressed = leftPressed,
         contentDescription = cdLeft,
         modifier = Modifier
-          .width(76.dp)
-          .height(68.dp)
+          .width(74.dp)
+          .height(66.dp)
           .testTag("btn_left"),
       )
 
-      ArcadeDirectionPad(
+      MinimalDirectionPad(
         glyph = PixelGlyph.ARROW_RIGHT,
         pressed = rightPressed,
         contentDescription = cdRight,
         modifier = Modifier
-          .width(76.dp)
-          .height(68.dp)
+          .width(74.dp)
+          .height(66.dp)
           .testTag("btn_right"),
       )
     }
 
-    // Distinctive Coral Arcade Jump Cap Button
-    val jumpShift = if (jumpPressed) 4.dp else 0.dp
+    val jumpShift = if (jumpPressed) 3.dp else 0.dp
     Box(
       modifier = Modifier
         .align(Alignment.BottomEnd)
-        .width(96.dp)
-        .height(82.dp)
+        .width(92.dp)
+        .height(78.dp)
         .offset { IntOffset(0, jumpShift.roundToPx()) }
         .pointerInput(Unit) {
           awaitPointerEventScope {
@@ -149,12 +145,11 @@ fun TouchControls(
         }
         .pixelBevelBox(
           fill = if (jumpPressed) HeroCoralBright else HeroCoral.copy(alpha = 0.88f),
-          borderTop = if (jumpPressed) CreamWhite else HeroCoralBright,
+          borderTop = HeroCoralBright,
           borderBottom = HeroCoralDark,
           outline = VoidInk,
-          shadowDepthDp = if (jumpPressed) 1.dp else 5.dp,
-          bevelDp = 3.dp,
-          outlineDp = 3.dp,
+          shadowDepthDp = if (jumpPressed) 1.dp else 4.dp,
+          outlineDp = 2.5.dp,
         )
         .semantics { contentDescription = cdJump }
         .testTag("btn_jump"),
@@ -162,17 +157,12 @@ fun TouchControls(
     ) {
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
       ) {
-        PixelIcon(
-          glyph = PixelGlyph.ARROW_UP,
-          color = CreamWhite,
-          shadowColor = HeroCoralDark,
-          modifier = Modifier.size(28.dp),
-        )
+        PixelIcon(glyph = PixelGlyph.ARROW_UP, color = CreamWhite, modifier = Modifier.size(28.dp))
         Text(
           text = stringResource(R.string.btn_jump),
-          style = MaterialTheme.typography.labelLarge.copy(fontSize = 10.sp, letterSpacing = 1.sp),
+          style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp, letterSpacing = 0.6.sp),
           color = CreamWhite,
         )
       }
@@ -181,7 +171,7 @@ fun TouchControls(
 }
 
 @Composable
-private fun ArcadeDirectionPad(
+private fun MinimalDirectionPad(
   glyph: PixelGlyph,
   pressed: Boolean,
   contentDescription: String,
@@ -192,13 +182,12 @@ private fun ArcadeDirectionPad(
     modifier = modifier
       .offset { IntOffset(0, shift.roundToPx()) }
       .pixelBevelBox(
-        fill = if (pressed) SkyCyan.copy(alpha = 0.88f) else PanelSlate.copy(alpha = 0.78f),
-        borderTop = if (pressed) CreamWhite else PanelHighlight,
-        borderBottom = if (pressed) VoidInk else PanelSlateDeep,
+        fill = if (pressed) SkyCyan else PanelSlate.copy(alpha = 0.78f),
+        borderTop = PanelHighlight,
+        borderBottom = PanelSlateDeep,
         outline = VoidInk,
-        shadowDepthDp = if (pressed) 1.dp else 4.dp,
-        bevelDp = 3.dp,
-        outlineDp = 3.dp,
+        shadowDepthDp = if (pressed) 1.dp else 3.dp,
+        outlineDp = 2.5.dp,
       )
       .semantics { this.contentDescription = contentDescription },
     contentAlignment = Alignment.Center,
@@ -206,8 +195,7 @@ private fun ArcadeDirectionPad(
     PixelIcon(
       glyph = glyph,
       color = if (pressed) VoidInk else CreamWhite,
-      shadowColor = if (pressed) null else VoidInk,
-      modifier = Modifier.size(30.dp),
+      modifier = Modifier.size(28.dp),
     )
   }
 }

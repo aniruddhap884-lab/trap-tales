@@ -43,18 +43,19 @@ class TrapTalesTest {
     decoyDoors = lvl.decoyDoors,
     envZones = lvl.envZones,
     decor = lvl.decor,
+    routeZones = lvl.routeZones,
     door = lvl.door,
   )
 
   @Test
-  fun allSevenWorldsAndTwentyOneStagesHaveValidCompactGeometryAndUniqueTitles() {
-    assertEquals(7, LevelRegistry.totalWorlds)
-    assertEquals(7, WorldCatalog.worlds.size)
-    assertEquals(21, LevelRegistry.totalLevels)
+  fun allTenWorldsAndFiftyStagesHaveValidCompactGeometryAndUniqueTitles() {
+    assertEquals(10, LevelRegistry.totalWorlds)
+    assertEquals(10, WorldCatalog.worlds.size)
+    assertEquals(50, LevelRegistry.totalLevels)
 
     val levels = LevelRegistry.allLevelSummaries()
-    assertEquals(21, levels.size)
-    assertEquals("All 21 stage titles must be unique", 21, levels.map { it.title }.toSet().size)
+    assertEquals(50, levels.size)
+    assertEquals("All 50 stage titles must be unique", 50, levels.map { it.title }.toSet().size)
 
     for (lvl in levels) {
       assertEquals("Stage ${lvl.id} must be 22 tiles wide", 22, lvl.widthTiles)
@@ -289,5 +290,146 @@ class TrapTalesTest {
     player.resetTo(s21.decoyDoors.first().baseX, 8.1f)
     stepTraps(ts, player, s21)
     assertNull("Stage 21 decoy reveals real upper exit", s21.door.hiddenUntilDecoyId)
+  }
+
+  @Test
+  fun world8MultiPossibilityDeceptionWorks() {
+    val ts = TrapSystem()
+    val player = PlayerState()
+
+    // Stage 22 — THREE WAYS (LOW route arms ceiling drop & disarms exit pit)
+    val s22Low = LevelRegistry.getLevel(22)
+    assertFalse("Stage 22 sliding floor starts disarmed", s22Low.slidingFloors.first().armed)
+    assertFalse("Stage 22 ceiling drop starts disarmed", s22Low.rushers.first().armed)
+    player.resetTo(7.5f, 8.1f)
+    stepTraps(ts, player, s22Low)
+    assertTrue("LOW route arms ceiling rusher", s22Low.rushers.first().armed)
+    assertFalse("LOW route keeps sliding floor disarmed", s22Low.slidingFloors.first().armed)
+    // Mutual exclusion: walking up later must NOT swap the committed choice
+    player.resetTo(7.5f, 6.0f)
+    stepTraps(ts, player, s22Low)
+    assertFalse("Mutually exclusive HIGH zone skipped after LOW committed", s22Low.slidingFloors.first().armed)
+
+    // Stage 22 — THREE WAYS (HIGH route arms sliding floor & disarms ceiling drop)
+    val s22High = LevelRegistry.getLevel(22)
+    player.resetTo(7.5f, 6.0f)
+    stepTraps(ts, player, s22High)
+    assertTrue("HIGH route arms exit sliding floor", s22High.slidingFloors.first().armed)
+    assertFalse("HIGH route keeps ceiling rusher disarmed", s22High.rushers.first().armed)
+    // Optional switch disarms both hazards and triggers harmless confetti block
+    player.resetTo(s22High.switches.first().x, 6.0f)
+    stepTraps(ts, player, s22High)
+    assertFalse("Optional switch disarms sliding floor", s22High.slidingFloors.first().armed)
+    assertFalse("Optional switch disarms ceiling rusher", s22High.rushers.first().armed)
+    assertNotEquals("Optional switch drops harmless confetti block", FallingState.IDLE, s22High.falling.first().state)
+
+    // Stage 23 — AFTER SAVE (safe floor mutates after checkpoint!)
+    val s23 = LevelRegistry.getLevel(23)
+    player.resetTo(10.0f, 8.1f)
+    stepTraps(ts, player, s23)
+    assertFalse("Before checkpoint: sliding floor stays disarmed", s23.slidingFloors.first().armed)
+    assertFalse("Before checkpoint: backtrack spike stays disarmed", s23.hiddenSpikes.first().armed)
+    // Activate checkpoint
+    player.resetTo(10.5f, 8.1f)
+    stepTraps(ts, player, s23)
+    assertTrue("Checkpoint activated", s23.checkpoints.first().activated)
+    // Step again on floor post-checkpoint -> route mutates!
+    stepTraps(ts, player, s23)
+    assertTrue("After checkpoint: floor pit arms", s23.slidingFloors.first().armed)
+    assertTrue("After checkpoint: backtrack spike arms", s23.hiddenSpikes.first().armed)
+    // Taking upper route after checkpoint disarms ground rusher!
+    player.resetTo(12.5f, 6.0f)
+    stepTraps(ts, player, s23)
+    assertFalse("After checkpoint: upper route disarms rusher", s23.rushers.first().armed)
+
+    // Stage 24 — PICK YOUR EXIT (Route A: ignore switch -> poke decoy -> arms traps & reveals exit)
+    val s24Decoy = LevelRegistry.getLevel(24)
+    player.resetTo(s24Decoy.decoyDoors.first().baseX, 8.1f)
+    stepTraps(ts, player, s24Decoy)
+    assertNull("Decoy pops and reveals upper real exit", s24Decoy.door.hiddenUntilDecoyId)
+    assertTrue("Ignoring switch & poking decoy arms sliding floor", s24Decoy.slidingFloors.first().armed)
+    assertTrue("Ignoring switch & poking decoy arms hidden spike", s24Decoy.hiddenSpikes.first().armed)
+
+    // Stage 24 — PICK YOUR EXIT (Route B: press optional switch -> reveals exit safely & disarms traps)
+    val s24Switch = LevelRegistry.getLevel(24)
+    player.resetTo(s24Switch.switches.first().x, 6.0f)
+    stepTraps(ts, player, s24Switch)
+    assertNull("Optional switch reveals hidden real exit directly", s24Switch.door.hiddenUntilDecoyId)
+    assertFalse("Optional switch leaves floor pit disarmed", s24Switch.slidingFloors.first().armed)
+    assertFalse("Optional switch leaves hidden spike disarmed", s24Switch.hiddenSpikes.first().armed)
+
+    // Stage 24 — Route C: high explorer triggers harmless confetti prank block
+    val s24High = LevelRegistry.getLevel(24)
+    player.resetTo(15.5f, 4.0f)
+    repeat(2) { stepTraps(ts, player, s24High) }
+    assertTrue("High explorer arms confetti block", s24High.falling.first().armed)
+    assertNotEquals("High explorer triggers confetti block", FallingState.IDLE, s24High.falling.first().state)
+  }
+
+  @Test
+  fun delayedTrapsReturningSlabsTwoStageDoorIceTwistAndStage50Work() {
+    val ts = TrapSystem()
+    val player = PlayerState()
+
+    // Stage 26: delayed hidden spike waits before popping!
+    val s26 = LevelRegistry.getLevel(26)
+    player.resetTo(9.8f, 8.1f)
+    stepTraps(ts, player, s26, dt = 0.016f)
+    assertTrue("Delayed spike enters pendingDelay", s26.hiddenSpikes.first().pendingDelay)
+    assertFalse("Delayed spike has NOT popped immediately", s26.hiddenSpikes.first().triggered)
+    repeat(40) { stepTraps(ts, player, s26, dt = 0.016f) }
+    assertTrue("Delayed spike pops after delay elapses", s26.hiddenSpikes.first().triggered)
+
+    // Stage 29: LOW_FRICTION twist activates on icy floor
+    val s29 = LevelRegistry.getLevel(29)
+    player.resetTo(6.0f, 8.1f)
+    assertEquals(EnvTwist.LOW_FRICTION, stepTraps(ts, player, s29).activeZoneTwist)
+
+    // Stage 31: returning sliding floor drops then comes back!
+    val s31 = LevelRegistry.getLevel(31)
+    player.resetTo(6.5f, 8.1f)
+    repeat(160) { stepTraps(ts, player, s31, dt = 0.016f) }
+    assertTrue("Returning slab entered returning state", s31.slidingFloors.first().returning)
+    assertTrue("Returning slab finished back at start", s31.slidingFloors.first().done)
+    assertEquals(s31.slidingFloors.first().startY, s31.slidingFloors.first().y, 0.05f)
+
+    // Stage 32: two-stage exit door hops twice before becoming final!
+    val s32 = LevelRegistry.getLevel(32)
+    player.resetTo(14.8f, 8.1f)
+    repeat(30) { stepTraps(ts, player, s32, dt = 0.016f) }
+    assertEquals("Door completes first hop", 1, s32.door.hopStage)
+    assertFalse("Door still has second hop remaining", s32.door.trollHopDone)
+    player.resetTo(s32.door.x, 8.1f)
+    repeat(30) { stepTraps(ts, player, s32, dt = 0.016f) }
+    assertEquals("Door completes second hop", 2, s32.door.hopStage)
+    assertTrue("Door finishes both hops", s32.door.trollHopDone)
+
+    // Stage 27: left switch disarms rusher; right switch triggers falling block
+    val s27 = LevelRegistry.getLevel(27)
+    player.resetTo(s27.switches[0].x, 6.0f)
+    stepTraps(ts, player, s27)
+    assertFalse("Left switch disarms rusher", s27.rushers.first().armed)
+    assertTrue("Left switch opens gate", s27.gates.first().open)
+
+    // Stage 45: memory drop mutates after checkpoint
+    val s45 = LevelRegistry.getLevel(45)
+    assertFalse("Stage 45 second slab disarmed before save", s45.slidingFloors[1].armed)
+    player.resetTo(9.5f, 8.1f)
+    stepTraps(ts, player, s45)
+    stepTraps(ts, player, s45)
+    assertTrue("Stage 45 second slab arms after save", s45.slidingFloors[1].armed)
+
+    // Stage 50: TRAP MASTER finale verifies switch + gate + decoy + hidden exit
+    val s50 = LevelRegistry.getLevel(50)
+    assertTrue("Stage 50 has harmless confetti block", s50.falling.first().confettiOnly)
+    player.resetTo(s50.switches.first().x, 6.0f)
+    stepTraps(ts, player, s50)
+    assertTrue("Stage 50 switch unlocks gate & door", s50.gates.first().open && s50.door.unlocked)
+    assertNull("Stage 50 switch reveals hidden upper exit", s50.door.hiddenUntilDecoyId)
+
+    // Verify every world has exactly 5 stages and all 1..50 are mapped without gaps
+    val mappedIds = WorldCatalog.worlds.flatMap { it.stageIds }.sorted()
+    assertEquals((1..50).toList(), mappedIds)
+    assertTrue("Every world holds exactly 5 stages", WorldCatalog.worlds.all { it.stageIds.size == 5 })
   }
 }

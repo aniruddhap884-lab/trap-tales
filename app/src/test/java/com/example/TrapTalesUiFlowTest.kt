@@ -109,12 +109,12 @@ class TrapTalesUiFlowTest {
     assertFalse(reloaded.hapticsEnabled)
     assertFalse(reloaded.autoRespawn)
 
-    // Record progress including World 7 Stage 21 then wipe via resetProgress — settings must stay intact!
-    saveManager.recordLevelComplete(1, clearTimeSec = 12.4f, totalLevels = 21)
-    saveManager.recordLevelComplete(21, clearTimeSec = 18.2f, totalLevels = 21)
+    // Record progress including World 10 Stage 50 then wipe via resetProgress — settings must stay intact!
+    saveManager.recordLevelComplete(1, clearTimeSec = 12.4f, totalLevels = 50)
+    saveManager.recordLevelComplete(50, clearTimeSec = 18.2f, totalLevels = 50)
     val savedHigh = saveManager.load()
-    assertTrue("Stage 21 completion persists", savedHigh.isCompleted(21))
-    assertEquals(18.2f, savedHigh.bestTime(21) ?: 0f, 0.01f)
+    assertTrue("Stage 50 completion persists", savedHigh.isCompleted(50))
+    assertEquals(18.2f, savedHigh.bestTime(50) ?: 0f, 0.01f)
     saveManager.recordDeath()
     engine.resetProgress()
     val afterReset = saveManager.load()

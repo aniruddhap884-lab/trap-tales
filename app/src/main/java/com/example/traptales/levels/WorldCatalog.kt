@@ -4,8 +4,12 @@ import androidx.compose.ui.graphics.Color
 import com.example.traptales.assets.Biome
 
 /**
- * Defines the 5 visually distinct, minimalist Level Devil-inspired worlds.
- * Each world pairs a calm, uncluttered backdrop with a sharp high-contrast dark-ink silhouette palette.
+ * 10 visually cohesive, minimalist worlds × 5 stages each = 50 unique playable levels:
+ * - W1–W2 (1–10):  Tricky Introduction
+ * - W3–W4 (11–20): Advanced Deception
+ * - W5–W6 (21–30): Multiple Possible Routes
+ * - W7–W8 (31–40): Complex Trap Combinations
+ * - W9–W10 (41–50): Extreme Difficulty
  */
 data class WorldInfo(
   val id: Int,
@@ -21,11 +25,11 @@ object WorldCatalog {
   val worlds: List<WorldInfo> = listOf(
     WorldInfo(
       id = 1,
-      name = "LEARNING",
+      name = "INTRO",
       shortName = "W1",
-      tagline = "THE TRAPS",
+      tagline = "TRICKY INTRODUCTION · 1–5",
       biome = Biome.MEADOW,
-      stageIds = listOf(1, 2, 3),
+      stageIds = listOf(1, 2, 3, 4, 5),
       palette = LevelPalette(
         skyTop = Color(0xFFF3C68F),
         skyBottom = Color(0xFFEBAC72),
@@ -41,11 +45,11 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 2,
-      name = "FLOORS",
+      name = "TRICKS",
       shortName = "W2",
-      tagline = "UNEXPECTED",
+      tagline = "TRICKY INTRODUCTION · 6–10",
       biome = Biome.RUINS,
-      stageIds = listOf(4, 5, 6),
+      stageIds = listOf(6, 7, 8, 9, 10),
       palette = LevelPalette(
         skyTop = Color(0xFFEDA898),
         skyBottom = Color(0xFFE08C7B),
@@ -61,11 +65,11 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 3,
-      name = "FAKE SAFE",
+      name = "DECEPTION",
       shortName = "W3",
-      tagline = "TRUST NOTHING",
+      tagline = "ADVANCED DECEPTION · 11–15",
       biome = Biome.RUINS,
-      stageIds = listOf(7, 8, 9),
+      stageIds = listOf(11, 12, 13, 14, 15),
       palette = LevelPalette(
         skyTop = Color(0xFFB2E2D6),
         skyBottom = Color(0xFF93CFC1),
@@ -81,11 +85,11 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 4,
-      name = "MOVING",
+      name = "MINDGAMES",
       shortName = "W4",
-      tagline = "FAST & SLY",
+      tagline = "ADVANCED DECEPTION · 16–20",
       biome = Biome.CITADEL,
-      stageIds = listOf(10, 11, 12),
+      stageIds = listOf(16, 17, 18, 19, 20),
       palette = LevelPalette(
         skyTop = Color(0xFFBBC9E3),
         skyBottom = Color(0xFF9EB0D1),
@@ -101,11 +105,31 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 5,
-      name = "ADVANCED",
+      name = "ROUTES",
       shortName = "W5",
-      tagline = "PURE TROLL",
-      biome = Biome.CITADEL,
-      stageIds = listOf(13, 14, 15),
+      tagline = "MULTIPLE ROUTES · 21–25",
+      biome = Biome.MEADOW,
+      stageIds = listOf(21, 22, 23, 24, 25),
+      palette = LevelPalette(
+        skyTop = Color(0xFFCDE0B4),
+        skyBottom = Color(0xFFB3CC95),
+        hillFar = Color(0xFF9AB47C),
+        hillNear = Color(0xFF839D66),
+        cloudTint = Color(0xFFF0F8E4),
+        isChamber = true,
+        blockFill = Color(0xFF222D21),
+        blockRim = Color(0xFF394A37),
+        hazardColor = Color(0xFFD9304F),
+        accentColor = Color(0xFFFFD84D),
+      ),
+    ),
+    WorldInfo(
+      id = 6,
+      name = "CHOICES",
+      shortName = "W6",
+      tagline = "MULTIPLE ROUTES · 26–30",
+      biome = Biome.MEADOW,
+      stageIds = listOf(26, 27, 28, 29, 30),
       palette = LevelPalette(
         skyTop = Color(0xFFECD892),
         skyBottom = Color(0xFFDEC371),
@@ -120,12 +144,12 @@ object WorldCatalog {
       ),
     ),
     WorldInfo(
-      id = 6,
-      name = "MINDGAMES",
-      shortName = "W6",
-      tagline = "TWICE TRICKED",
+      id = 7,
+      name = "COMBOS",
+      shortName = "W7",
+      tagline = "COMPLEX COMBOS · 31–35",
       biome = Biome.RUINS,
-      stageIds = listOf(16, 17, 18),
+      stageIds = listOf(31, 32, 33, 34, 35),
       palette = LevelPalette(
         skyTop = Color(0xFFD6BFD0),
         skyBottom = Color(0xFFC1A3BA),
@@ -140,12 +164,32 @@ object WorldCatalog {
       ),
     ),
     WorldInfo(
-      id = 7,
-      name = "MASTER",
-      shortName = "W7",
-      tagline = "FINAL GAUNTLET",
+      id = 8,
+      name = "GAUNTLET",
+      shortName = "W8",
+      tagline = "COMPLEX COMBOS · 36–40",
       biome = Biome.CITADEL,
-      stageIds = listOf(19, 20, 21),
+      stageIds = listOf(36, 37, 38, 39, 40),
+      palette = LevelPalette(
+        skyTop = Color(0xFFAECBD8),
+        skyBottom = Color(0xFF8EB0C2),
+        hillFar = Color(0xFF7496A8),
+        hillNear = Color(0xFF5F8092),
+        cloudTint = Color(0xFFE3F2F8),
+        isChamber = true,
+        blockFill = Color(0xFF16252F),
+        blockRim = Color(0xFF294050),
+        hazardColor = Color(0xFFE02B52),
+        accentColor = Color(0xFFFFD84D),
+      ),
+    ),
+    WorldInfo(
+      id = 9,
+      name = "NIGHTMARE",
+      shortName = "W9",
+      tagline = "EXTREME DIFFICULTY · 41–45",
+      biome = Biome.RUINS,
+      stageIds = listOf(41, 42, 43, 44, 45),
       palette = LevelPalette(
         skyTop = Color(0xFFE3BFA2),
         skyBottom = Color(0xFFD2A37F),
@@ -159,7 +203,29 @@ object WorldCatalog {
         accentColor = Color(0xFF4CDDF7),
       ),
     ),
+    WorldInfo(
+      id = 10,
+      name = "APEX",
+      shortName = "W10",
+      tagline = "EXTREME DIFFICULTY · 46–50",
+      biome = Biome.CITADEL,
+      stageIds = listOf(46, 47, 48, 49, 50),
+      palette = LevelPalette(
+        skyTop = Color(0xFFD8B7A6),
+        skyBottom = Color(0xFFB98E7C),
+        hillFar = Color(0xFF9C7263),
+        hillNear = Color(0xFF7D574C),
+        cloudTint = Color(0xFFF6E2D7),
+        isChamber = true,
+        blockFill = Color(0xFF19131C),
+        blockRim = Color(0xFF35283C),
+        hazardColor = Color(0xFFFF2E55),
+        accentColor = Color(0xFFFFD43B),
+      ),
+    ),
   )
 
   fun byId(worldId: Int): WorldInfo = worlds.firstOrNull { it.id == worldId } ?: worlds.first()
+
+  fun worldForStage(stageId: Int): WorldInfo = worlds.firstOrNull { stageId in it.stageIds } ?: worlds.first()
 }

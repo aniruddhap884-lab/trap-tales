@@ -21,68 +21,57 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Clean, iconic Level Devil-inspired animated Main Menu diorama.
- * Warm uncluttered sand backdrop, bold dark espresso ink ground & ceiling frame,
- * rhythmic popping spike trap, glowing portal door, and Pip leaping joyfully!
+ * Iconic flat-minimalist Level Devil Main Menu chamber background:
+ * warm matte apricot-amber wall, solid dark chocolate framing room,
+ * crisp glowing doorway, rhythmic rising spike, and minimalist runner leaping cleanly!
  */
 @Composable
 fun MenuBackgroundCanvas(
   elapsedTimeProvider: () -> Float,
   modifier: Modifier = Modifier,
 ) {
-  val world = remember { WorldCatalog.byId(1) }
-  val palette = world.palette
+  val palette = remember { WorldCatalog.byId(1).palette }
   val spikePath = remember { Path() }
-  val skyBrush = remember(palette) {
-    Brush.verticalGradient(colors = listOf(palette.skyTop, palette.skyBottom))
+  val bgBrush = remember(palette) {
+    Brush.verticalGradient(listOf(palette.skyTop, palette.skyBottom))
   }
 
   Canvas(modifier = modifier.fillMaxSize()) {
     val elapsedTime = elapsedTimeProvider()
-    val tilePx = minOf(size.width / 22f, size.height / 12f).coerceAtLeast(22f)
-    val groundY = size.height - tilePx * 2.1f
+    val w = size.width
+    val h = size.height
+    val tilePx = minOf(w / 22f, h / 12f).coerceAtLeast(22f)
+    val groundY = h - tilePx * 2.1f
     val wallW = tilePx * 0.85f
 
-    // 1. Calm warm Level Devil-inspired gradient backdrop (cached brush)
-    drawRect(brush = skyBrush)
+    // 1. Clean warm matte Level Devil chamber background
+    drawRect(brush = bgBrush)
 
-    // Ultra-subtle architectural tile grid
-    val gridColor = palette.blockFill.copy(alpha = 0.055f)
-    var gx = wallW
-    while (gx < size.width - wallW) {
-      drawLine(gridColor, Offset(gx, 0f), Offset(gx, groundY), strokeWidth = 1f)
-      gx += tilePx
-    }
-    var gy = tilePx * 0.6f
-    while (gy < groundY) {
-      drawLine(gridColor, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f)
-      gy += tilePx
-    }
+    // 2. Solid bold architectural walls, ceiling, and floor
+    drawRect(palette.blockFill, Offset.Zero, Size(w, tilePx * 0.65f))
+    drawRect(palette.blockFill, Offset.Zero, Size(wallW, h))
+    drawRect(palette.blockFill, Offset(w - wallW, 0f), Size(wallW, h))
+    drawRect(palette.blockFill, Offset(0f, groundY), Size(w, h - groundY))
+    val rimH = (tilePx * 0.14f).coerceAtLeast(3.5f)
+    drawRect(palette.blockRim, Offset(wallW, groundY), Size(w - wallW * 2f, rimH))
 
-    // 2. Crisp dark-ink chamber ceiling, walls, and floor silhouette
-    drawRect(color = palette.blockFill, topLeft = Offset.Zero, size = Size(size.width, tilePx * 0.62f))
-    drawRect(color = palette.blockFill, topLeft = Offset.Zero, size = Size(wallW, size.height))
-    drawRect(color = palette.blockFill, topLeft = Offset(size.width - wallW, 0f), size = Size(wallW, size.height))
-    drawRect(color = palette.blockFill, topLeft = Offset(0f, groundY), size = Size(size.width, size.height - groundY))
-    drawRect(color = palette.blockRim, topLeft = Offset(wallW, groundY), size = Size(size.width - wallW * 2f, (tilePx * 0.14f).coerceAtLeast(4f)))
-
-    // Left spring pad + clean floating shelf
-    drawSpring(wallW + tilePx * 1.1f, groundY - tilePx * 0.9f, tilePx * 0.95f, tilePx * 0.9f, extended = false, inkColor = palette.blockFill)
+    // Left spring pad + minimal floating ledge
+    drawSpring(wallW + tilePx * 1.1f, groundY - tilePx * 0.90f, tilePx * 0.95f, tilePx * 0.90f, extended = false, inkColor = palette.blockFill)
     val leftShelfY = groundY - tilePx * 2.5f
-    drawRect(palette.blockFill, Offset(wallW + tilePx * 0.8f, leftShelfY), Size(tilePx * 2.8f, tilePx * 0.55f))
-    drawRect(palette.blockRim, Offset(wallW + tilePx * 0.8f, leftShelfY), Size(tilePx * 2.8f, tilePx * 0.14f))
+    drawRect(palette.blockFill, Offset(wallW + tilePx * 0.8f, leftShelfY), Size(tilePx * 2.8f, tilePx * 0.56f))
+    drawRect(palette.blockRim, Offset(wallW + tilePx * 0.8f, leftShelfY), Size(tilePx * 2.8f, rimH))
 
-    // Right glowing exit door + playful hovering hazard block above it
-    val doorW = tilePx * 1.25f
-    val doorH = tilePx * 1.48f
-    val doorX = size.width - wallW - doorW - tilePx * 0.9f
-    drawDoor(doorX, groundY - doorH, doorW, doorH, unlocked = true, isDecoy = false, time = elapsedTime, frameColor = palette.blockFill, glowColor = Color(0xFF4CDDF7))
+    // Right clean exit doorway + hovering ambush block
+    val doorW = tilePx * 1.32f
+    val doorH = tilePx * 1.56f
+    val doorX = w - wallW - doorW - tilePx * 0.9f
+    drawDoor(doorX, groundY - doorH, doorW, doorH, unlocked = true, isDecoy = false, time = elapsedTime, frameColor = palette.blockFill, glowColor = Color(0xFF43C6DB))
 
-    val rusherY = tilePx * 1.9f + sin(elapsedTime * 2.5f) * tilePx * 0.18f
-    drawHazardBlock(doorX + tilePx * 0.08f, rusherY, tilePx * 1.05f, tilePx * 1.05f, palette.blockFill, palette.hazardColor, warning = (elapsedTime % 3.2f) > 2.6f)
+    val rusherY = tilePx * 1.85f + sin(elapsedTime * 2.3f) * tilePx * 0.20f
+    drawHazardBlock(doorX + tilePx * 0.12f, rusherY, tilePx * 1.08f, tilePx * 1.08f, palette.blockFill, palette.hazardColor, warning = (elapsedTime % 3.2f) > 2.6f)
 
-    // Rhythmic hidden spike popping in the middle-left floor
-    val spikeX = size.width * 0.30f
+    // Clean rising floor spike trap in center
+    val spikeX = w * 0.32f
     val spikePhase = (elapsedTime % 2.6f) / 2.6f
     val spikeExtend = when {
       spikePhase < 0.16f -> spikePhase / 0.16f
@@ -93,9 +82,9 @@ fun MenuBackgroundCanvas(
     if (spikeExtend > 0.02f) {
       drawSpikes(
         x = spikeX,
-        y = groundY - tilePx * 0.92f * spikeExtend,
+        y = groundY - tilePx * 0.94f * spikeExtend,
         w = tilePx,
-        h = tilePx * 0.92f * spikeExtend,
+        h = tilePx * 0.94f * spikeExtend,
         inverted = false,
         inkColor = palette.blockFill,
         accentColor = palette.hazardColor,
@@ -103,20 +92,24 @@ fun MenuBackgroundCanvas(
       )
     }
 
-    // Animated Pip running across the chamber and leaping cleanly over the spike!
+    // Minimalist silhouette hero leaping smoothly over the rising spike
     val cycle = (elapsedTime * 0.21f) % 1f
     val travel = if (cycle < 0.5f) cycle * 2f else (1f - cycle) * 2f
     val facingRight = cycle < 0.5f
     val minX = wallW + tilePx * 2.3f
-    val maxX = doorX - tilePx * 1.2f
+    val maxX = doorX - tilePx * 1.25f
     val heroX = minX + (maxX - minX) * travel
     val dist = abs(heroX - spikeX)
-    val jumpArc = if (dist < tilePx * 2.2f) {
-      sin((1f - dist / (tilePx * 2.2f)) * PI.toFloat() * 0.5f) * tilePx * 1.85f
+    val inArc = dist < tilePx * 2.2f
+    val arcPhase = if (inArc) 1f - dist / (tilePx * 2.2f) else 0f
+    val jumpArc = if (inArc) sin(arcPhase * PI.toFloat() * 0.5f) * tilePx * 1.85f else 0f
+    val fakeVy = if (inArc) {
+      val goingUp = (facingRight && heroX < spikeX) || (!facingRight && heroX > spikeX)
+      if (goingUp) -6f else 6f
     } else 0f
 
-    val heroW = tilePx * 0.85f
-    val heroH = tilePx * 1.02f
+    val heroW = tilePx * 0.88f
+    val heroH = tilePx * 1.04f
     drawHero(
       x = heroX,
       y = groundY - heroH - jumpArc,
@@ -125,13 +118,11 @@ fun MenuBackgroundCanvas(
       facingRight = facingRight,
       animTime = elapsedTime,
       running = true,
-      airborne = jumpArc > tilePx * 0.15f,
+      airborne = jumpArc > tilePx * 0.14f,
       dead = false,
-      bodyColor = Color(0xFF151218),
-      accentColor = Color(0xFFFF5A4E),
+      vy = fakeVy,
+      bodyColor = palette.blockFill,
+      accentColor = palette.hazardColor,
     )
-
-    // Ultra-subtle warm scrim in upper center so logo & buttons stay razor-legible
-    drawRect(color = Color(0x18201210), size = size)
   }
 }

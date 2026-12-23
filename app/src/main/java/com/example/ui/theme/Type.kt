@@ -8,61 +8,75 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val PressStartFont = FontFamily(
-  Font(R.font.press_start_2p, FontWeight.Normal),
+val DisplayCartoonFont = FontFamily(
+  Font(R.font.fredoka, FontWeight.Normal),
+  Font(R.font.fredoka, FontWeight.SemiBold),
+  Font(R.font.fredoka, FontWeight.Bold),
 )
 
-val SilkscreenFont = FontFamily(
-  Font(R.font.silkscreen, FontWeight.Normal),
-  Font(R.font.silkscreen, FontWeight.Bold),
+val BodyRoundedFont = FontFamily(
+  Font(R.font.nunito, FontWeight.Normal),
+  Font(R.font.nunito, FontWeight.SemiBold),
+  Font(R.font.nunito, FontWeight.Bold),
+  Font(R.font.nunito, FontWeight.ExtraBold),
 )
+
+// Backwards-compatible aliases pointing to the new rounded cartoon fonts
+val PressStartFont = DisplayCartoonFont
+val SilkscreenFont = BodyRoundedFont
 
 val TrapTalesTypography = Typography(
   displayLarge = TextStyle(
-    fontFamily = PressStartFont,
-    fontSize = 36.sp,
-    lineHeight = 44.sp,
-    letterSpacing = 2.sp,
-  ),
-  displaySmall = TextStyle(
-    fontFamily = PressStartFont,
-    fontSize = 22.sp,
-    lineHeight = 30.sp,
-    letterSpacing = 1.sp,
-  ),
-  headlineMedium = TextStyle(
-    fontFamily = PressStartFont,
-    fontSize = 18.sp,
-    lineHeight = 26.sp,
-    letterSpacing = 1.sp,
-  ),
-  titleMedium = TextStyle(
-    fontFamily = SilkscreenFont,
+    fontFamily = DisplayCartoonFont,
     fontWeight = FontWeight.Bold,
-    fontSize = 16.sp,
-    lineHeight = 22.sp,
+    fontSize = 42.sp,
+    lineHeight = 46.sp,
     letterSpacing = 0.5.sp,
   ),
+  displaySmall = TextStyle(
+    fontFamily = DisplayCartoonFont,
+    fontWeight = FontWeight.Bold,
+    fontSize = 26.sp,
+    lineHeight = 30.sp,
+    letterSpacing = 0.3.sp,
+  ),
+  headlineMedium = TextStyle(
+    fontFamily = DisplayCartoonFont,
+    fontWeight = FontWeight.Bold,
+    fontSize = 22.sp,
+    lineHeight = 26.sp,
+    letterSpacing = 0.2.sp,
+  ),
+  titleMedium = TextStyle(
+    fontFamily = DisplayCartoonFont,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 18.sp,
+    lineHeight = 22.sp,
+    letterSpacing = 0.1.sp,
+  ),
   bodyMedium = TextStyle(
-    fontFamily = SilkscreenFont,
-    fontSize = 13.sp,
-    lineHeight = 18.sp,
+    fontFamily = BodyRoundedFont,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 14.sp,
+    lineHeight = 19.sp,
   ),
   labelLarge = TextStyle(
-    fontFamily = PressStartFont,
-    fontSize = 13.sp,
-    lineHeight = 18.sp,
-    letterSpacing = 1.sp,
+    fontFamily = DisplayCartoonFont,
+    fontWeight = FontWeight.Bold,
+    fontSize = 15.sp,
+    lineHeight = 19.sp,
+    letterSpacing = 0.4.sp,
   ),
   labelMedium = TextStyle(
-    fontFamily = SilkscreenFont,
-    fontWeight = FontWeight.Bold,
-    fontSize = 12.sp,
-    lineHeight = 16.sp,
+    fontFamily = BodyRoundedFont,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 13.sp,
+    lineHeight = 17.sp,
   ),
   labelSmall = TextStyle(
-    fontFamily = SilkscreenFont,
-    fontSize = 10.sp,
+    fontFamily = BodyRoundedFont,
+    fontWeight = FontWeight.Bold,
+    fontSize = 11.sp,
     lineHeight = 14.sp,
   ),
 )

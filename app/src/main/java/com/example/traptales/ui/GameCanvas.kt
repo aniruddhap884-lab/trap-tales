@@ -18,10 +18,12 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import com.example.traptales.ScreenPhase
 import com.example.traptales.TrapTalesEngine
+import com.example.traptales.levels.LevelPalette
 import com.example.traptales.player.PlayerAnim
 import com.example.traptales.traps.EnvTwist
 import com.example.traptales.traps.FallingState
@@ -32,15 +34,16 @@ import com.example.traptales.ui.MinimalArt.drawHero
 import com.example.traptales.ui.MinimalArt.drawSpikes
 import com.example.traptales.ui.MinimalArt.drawSpring
 import com.example.traptales.ui.MinimalArt.drawSwitch
-import com.example.ui.theme.PressStartFont
+import com.example.ui.theme.DisplayCartoonFont
 import kotlin.math.ceil
 import kotlin.math.sin
 
 /**
- * Clean, high-readability Level Devil-inspired 2D chamber renderer.
- * - Calm uncluttered background per world so traps and silhouettes pop instantly.
- * - Reusable Path object eliminates per-frame allocations on mid-range Android devices.
- * - Crisp exact fit inside any landscape viewport with subtle dark frame border.
+ * Clean, bold, flat-minimalist Level Devil-style chamber renderer.
+ * - Solid matte warm/cool world backdrop with whisper-soft gradient depth
+ * - Razor-sharp solid dark architectural walls, floors, and ledges
+ * - 100% seamless SlidingFloorTrap and FakeSafePlatform slabs (zero visual giveaways)
+ * - Zero noisy textures, zero allocations inside DrawScope, locked 60 FPS clarity
  */
 @Composable
 fun GameCanvas(
@@ -53,23 +56,27 @@ fun GameCanvas(
   val spikePath = remember { Path() }
   val popupStyle = remember {
     TextStyle(
-      fontFamily = PressStartFont,
-      fontSize = 11.sp,
-      color = Color.White,
+      fontFamily = DisplayCartoonFont,
+      fontWeight = FontWeight.Bold,
+      fontSize = 13.sp,
+      color = Color(0xFFFFF8EC),
     )
   }
-  val popupLayoutCache = remember { HashMap<String, TextLayoutResult>(16) }
+  val popupLayoutCache = remember { HashMap<String, TextLayoutResult>(24) }
   val currentPalette = engine.level.palette
-  val skyBrush = remember(currentPalette) {
-    Brush.verticalGradient(colors = listOf(currentPalette.skyTop, currentPalette.skyBottom))
+  val bgBrush = remember(currentPalette) {
+    Brush.verticalGradient(
+      0f to currentPalette.skyTop,
+      1f to currentPalette.skyBottom,
+    )
   }
+
   val levelWidthTiles = engine.level.widthTiles
   LaunchedEffect(levelWidthTiles) {
     onVisibleTilesChanged(levelWidthTiles.toFloat())
   }
 
   Canvas(modifier = modifier.fillMaxSize()) {
-    // Reading frameTickProvider ONLY inside DrawScope keeps Compose layout/recomposition at 0/sec!
     @Suppress("UNUSED_EXPRESSION")
     frameTickProvider()
 
@@ -84,43 +91,34 @@ fun GameCanvas(
     val originX = (size.width - roomW) * 0.5f
     val originY = (size.height - roomH) * 0.5f
 
-    // Outer deep frame matching world wall ink
-    drawRect(color = palette.blockFill.copy(alpha = 0.85f))
-    drawRect(color = Color(0x55000000))
+    // Solid dark outer frame seamlessly matching room walls
+    drawRect(color = palette.blockFill)
 
     translate(left = originX, top = originY) {
-      // 1. Calm flat minimalist backdrop (cached vertical gradient brush)
+      // 1. Signature clean flat matte Level Devil room background
       drawRect(
-        brush = if (palette == currentPalette) skyBrush else Brush.verticalGradient(listOf(palette.skyTop, palette.skyBottom)),
+        brush = if (palette == currentPalette) bgBrush else Brush.verticalGradient(listOf(palette.skyTop, palette.skyBottom)),
         size = Size(roomW, roomH),
       )
 
-      // Faint architectural grid lines (ultra-low opacity so gameplay always leads)
-      val gridColor = palette.blockFill.copy(alpha = 0.055f)
-      for (gx in 1 until level.widthTiles) {
-        drawLine(gridColor, Offset(gx * tilePx, 0f), Offset(gx * tilePx, roomH), strokeWidth = 1f)
-      }
-      for (gy in 1 until level.heightTiles) {
-        drawLine(gridColor, Offset(0f, gy * tilePx), Offset(roomW, gy * tilePx), strokeWidth = 1f)
-      }
-
-      // Subtle atmospheric tint only while an active twist is altering rules
+      // Subtle gameplay twist atmospheric wash (kept whisper-clean)
       when (engine.activeTwist) {
-        EnvTwist.REVERSE_CONTROLS -> drawRect(color = Color(0x22D62246), size = Size(roomW, roomH))
-        EnvTwist.LOW_GRAVITY -> drawRect(color = Color(0x204CDDF7), size = Size(roomW, roomH))
+        EnvTwist.REVERSE_CONTROLS -> drawRect(color = Color(0x22D92B48), size = Size(roomW, roomH))
+        EnvTwist.LOW_GRAVITY -> drawRect(color = Color(0x1F43C6DB), size = Size(roomW, roomH))
+        EnvTwist.LOW_FRICTION -> drawRect(color = Color(0x24A8EBFF), size = Size(roomW, roomH))
         EnvTwist.NONE -> Unit
       }
 
-      // 2. Chamber world transform + impact shake
+      // 2. World transform + impact shake
       val tx = (-engine.cameraX + engine.shakeOffsetX) * tilePx
       val ty = engine.shakeOffsetY * tilePx
       translate(left = tx, top = ty) {
-        // Static walls & floors
+        // Static solid walls, ceiling & floors
         drawSolidTiles(engine, palette, tilePx)
 
-        // Ghost walls (nearly indistinguishable from solid walls until touched!)
+        // Ghost walls (seamless until discovered)
         for (gw in engine.level.ghostWalls) {
-          val alpha = if (gw.discovered) 0.20f else 0.94f
+          val alpha = if (gw.discovered) 0.16f else 1f
           drawRect(
             color = palette.blockFill.copy(alpha = alpha),
             topLeft = Offset(gw.x * tilePx, gw.y * tilePx),
@@ -128,76 +126,89 @@ fun GameCanvas(
           )
           if (gw.discovered) {
             drawRect(
-              color = palette.accentColor.copy(alpha = 0.55f),
-              topLeft = Offset(gw.x * tilePx + 2f, gw.y * tilePx + 2f),
-              size = Size(gw.width * tilePx - 4f, gw.height * tilePx - 4f),
+              color = palette.accentColor.copy(alpha = 0.72f),
+              topLeft = Offset(gw.x * tilePx + 1.5f, gw.y * tilePx + 1.5f),
+              size = Size((gw.width * tilePx - 3f).coerceAtLeast(2f), (gw.height * tilePx - 3f).coerceAtLeast(2f)),
               style = Stroke(width = 2f),
             )
           }
         }
 
-        // Sliding floor slabs (no visual seam hint before triggering)
+        // Sliding floor slabs (100% indistinguishable from solid floor!)
         for (sf in engine.level.slidingFloors) {
           if (sf.vanishWhenDone && sf.done) continue
-          drawBlockSlab(sf.x * tilePx, sf.y * tilePx, sf.width * tilePx, sf.height * tilePx, palette.blockFill, palette.blockRim)
-        }
-
-        // Fake safe platforms (indistinguishable from solid ledges before stepping on them)
-        for (fp in engine.level.fakeSafe) {
-          val yDraw = (fp.y + fp.fallOffset) * tilePx
-          if (yDraw > roomH + tilePx * 2f) continue
-          val alpha = if (fp.collapsed) 0.55f else 1f
-          drawBlockSlab(
-            fp.x * tilePx, yDraw, fp.width * tilePx, tilePx * 0.65f,
-            palette.blockFill.copy(alpha = alpha),
-            palette.blockRim.copy(alpha = alpha),
+          drawFlatSlab(
+            sf.x * tilePx, sf.y * tilePx, sf.width * tilePx, sf.height * tilePx,
+            palette.blockFill, palette.blockRim, tilePx,
           )
         }
 
-        // Disappearing stepping stones
+        // Fake safe platforms (100% indistinguishable from solid ledge!)
+        for (fp in engine.level.fakeSafe) {
+          val yDraw = (fp.y + fp.fallOffset) * tilePx
+          if (yDraw > roomH + tilePx * 2f) continue
+          val alpha = if (fp.collapsed) 0.48f else 1f
+          drawFlatSlab(
+            fp.x * tilePx, yDraw, fp.width * tilePx, tilePx * 0.68f,
+            palette.blockFill.copy(alpha = alpha),
+            palette.blockRim.copy(alpha = alpha),
+            tilePx,
+          )
+        }
+
+        // Disappearing stepping slabs
         for (dp in engine.level.disappearing) {
           if (!dp.solid) {
             drawRect(
-              color = palette.blockFill.copy(alpha = 0.20f),
+              color = palette.blockFill.copy(alpha = 0.18f),
               topLeft = Offset(dp.x * tilePx, dp.y * tilePx),
-              size = Size(dp.width * tilePx, tilePx * 0.6f),
+              size = Size(dp.width * tilePx, tilePx * 0.56f),
               style = Stroke(width = 2f),
             )
           } else {
             val jitter = if (dp.touched) sin(engine.elapsedTime * 56f) * 3.5f else 0f
-            drawBlockSlab(
-              dp.x * tilePx + jitter, dp.y * tilePx, dp.width * tilePx, tilePx * 0.65f,
+            drawFlatSlab(
+              dp.x * tilePx + jitter, dp.y * tilePx, dp.width * tilePx, tilePx * 0.64f,
               if (dp.touched) palette.hazardColor else palette.blockFill,
-              if (dp.touched) Color(0xFFFFB2A6) else palette.blockRim,
+              if (dp.touched) Color(0xFFFFC5B8) else palette.blockRim,
+              tilePx,
             )
           }
         }
 
-        // Moving shuttle platforms + clean thin rail guide
+        // Moving flat platforms with crisp hairline rail
         for (mp in engine.level.moving) {
-          drawLine(
-            color = palette.blockFill.copy(alpha = 0.25f),
-            start = Offset((mp.startX + mp.width * 0.5f) * tilePx, (mp.startY + 0.30f) * tilePx),
-            end = Offset((mp.endX + mp.width * 0.5f) * tilePx, (mp.endY + 0.30f) * tilePx),
-            strokeWidth = 3f,
+          val rStart = Offset((mp.startX + mp.width * 0.5f) * tilePx, (mp.startY + 0.27f) * tilePx)
+          val rEnd = Offset((mp.endX + mp.width * 0.5f) * tilePx, (mp.endY + 0.27f) * tilePx)
+          drawLine(palette.blockFill.copy(alpha = 0.24f), rStart, rEnd, strokeWidth = 3f)
+          drawCircle(palette.blockFill.copy(alpha = 0.45f), radius = 3.5f, center = rStart)
+          drawCircle(palette.blockFill.copy(alpha = 0.45f), radius = 3.5f, center = rEnd)
+          drawFlatSlab(
+            mp.x * tilePx, mp.y * tilePx, mp.width * tilePx, tilePx * 0.54f,
+            palette.blockFill, palette.accentColor, tilePx,
           )
-          drawBlockSlab(mp.x * tilePx, mp.y * tilePx, mp.width * tilePx, tilePx * 0.55f, palette.blockFill, palette.accentColor)
         }
 
         // Reactive proximity platforms
         for (rp in engine.level.reactive) {
-          val wiggle = if (rp.teaseTimer > 0f) sin(engine.elapsedTime * 50f) * 3f else 0f
-          drawBlockSlab(rp.x * tilePx + wiggle, rp.y * tilePx, rp.width * tilePx, tilePx * 0.55f, palette.blockFill, palette.accentColor)
+          val wiggle = if (rp.teaseTimer > 0f) sin(engine.elapsedTime * 52f) * 3f else 0f
+          drawFlatSlab(
+            rp.x * tilePx + wiggle, rp.y * tilePx, rp.width * tilePx, tilePx * 0.54f,
+            palette.blockFill, palette.accentColor, tilePx,
+          )
         }
 
-        // Gates
+        // Clean flat crimson barrier gates
         for (gate in engine.level.gates) {
           if (gate.openProgress >= 0.99f) continue
           val h = (gate.heightTiles * (1f - gate.openProgress)) * tilePx
-          drawBlockSlab(gate.x * tilePx + tilePx * 0.14f, gate.y * tilePx, tilePx * 0.72f, h, palette.hazardColor, Color(0xFFFFB2A6))
+          val gx = gate.x * tilePx
+          val gy = gate.y * tilePx
+          drawRect(palette.blockFill, Offset(gx + tilePx * 0.12f, gy - 3f), Size(tilePx * 0.76f, 6f))
+          drawRect(palette.hazardColor, Offset(gx + tilePx * 0.20f, gy), Size(tilePx * 0.60f, h))
         }
 
-        // Hidden spikes popping smoothly out of surfaces
+        // Hidden spikes popping cleanly out of floors/ceilings
         for (hs in engine.level.hiddenSpikes) {
           if (hs.extendProgress <= 0.02f) continue
           val sy = if (!hs.inverted) (hs.y - hs.extendProgress * 0.96f) * tilePx else (hs.y + 0.04f + hs.extendProgress * 0.96f) * tilePx
@@ -209,7 +220,7 @@ fun GameCanvas(
           drawSpikes(sp.x * tilePx, sp.y * tilePx, tilePx, tilePx, sp.inverted, palette.blockFill, palette.hazardColor, spikePath)
         }
 
-        // Falling blocks
+        // Falling & rushing crusher blocks
         for (fb in engine.level.falling) {
           val jitter = if (fb.state == FallingState.WARNING) sin(engine.elapsedTime * 68f) * 3.5f else 0f
           drawHazardBlock(
@@ -221,7 +232,6 @@ fun GameCanvas(
           )
         }
 
-        // Rushing ambush blocks
         for (rh in engine.level.rushers) {
           val warning = rh.triggered && !rh.done && rh.warnTimer > 0f
           val jitter = if (warning) sin(engine.elapsedTime * 72f) * 3.5f else 0f
@@ -248,33 +258,33 @@ fun GameCanvas(
           drawCheckpoint(cp.x * tilePx, cp.y * tilePx, tilePx, tilePx, cp.activated, engine.elapsedTime, palette.blockFill)
         }
 
-        // Decoy exit doors
+        // Decoy doors (100% identical to real exit door)
         for (dd in engine.level.decoyDoors) {
           if (dd.vanished) continue
           drawDoor(
-            (dd.x - 0.08f) * tilePx, (dd.y - 0.36f) * tilePx, tilePx * 1.16f, tilePx * 1.36f,
+            (dd.x - 0.10f) * tilePx, (dd.y - 0.42f) * tilePx, tilePx * 1.20f, tilePx * 1.42f,
             unlocked = true,
             isDecoy = true,
             time = engine.elapsedTime,
             frameColor = palette.blockFill,
-            glowColor = Color(0xFFFFD43B),
+            glowColor = Color(0xFF43C6DB),
           )
         }
 
-        // Real Finish Door
+        // Real finish door
         val door = engine.level.door
         if (door.hiddenUntilDecoyId == null) {
           drawDoor(
-            (door.x - 0.08f) * tilePx, (door.y - 0.36f) * tilePx, tilePx * 1.16f, tilePx * 1.36f,
+            (door.x - 0.10f) * tilePx, (door.y - 0.42f) * tilePx, tilePx * 1.20f, tilePx * 1.42f,
             unlocked = door.unlocked,
             isDecoy = false,
             time = engine.elapsedTime,
             frameColor = palette.blockFill,
-            glowColor = Color(0xFF4CDDF7),
+            glowColor = Color(0xFF43C6DB),
           )
         }
 
-        // Hero Pip
+        // Minimalist Level Devil silhouette hero
         if (engine.phase != ScreenPhase.MAIN_MENU && engine.phase != ScreenPhase.LEVEL_SELECT) {
           val p = engine.player
           drawHero(
@@ -289,15 +299,16 @@ fun GameCanvas(
             dead = p.dead,
             squashX = p.squashX,
             squashY = p.squashY,
-            bodyColor = Color(0xFF151218),
-            accentColor = Color(0xFFFF5A4E),
+            vy = p.vy,
+            bodyColor = palette.blockFill,
+            accentColor = palette.hazardColor,
           )
         }
 
-        // Crisp square pixel particles
+        // Crisp flat geometric particles
         for (pt in engine.particles) {
           val alpha = (pt.life / pt.maxLife).coerceIn(0f, 1f)
-          val sz = pt.size * tilePx
+          val sz = pt.size * tilePx * (0.5f + 0.5f * alpha)
           drawRect(
             color = pt.color.copy(alpha = alpha),
             topLeft = Offset(pt.x * tilePx - sz * 0.5f, pt.y * tilePx - sz * 0.5f),
@@ -305,7 +316,6 @@ fun GameCanvas(
           )
         }
 
-        // Floating troll text popups (cached TextLayoutResults)
         drawPopups(engine, tilePx, textMeasurer, popupStyle, popupLayoutCache, palette.blockFill)
       }
     }
@@ -314,7 +324,7 @@ fun GameCanvas(
 
 private fun DrawScope.drawSolidTiles(
   engine: TrapTalesEngine,
-  palette: com.example.traptales.levels.LevelPalette,
+  palette: LevelPalette,
   tilePx: Float,
 ) {
   val rowH = ceil(tilePx)
@@ -332,16 +342,18 @@ private fun DrawScope.drawSolidTiles(
   }
 }
 
-private fun DrawScope.drawBlockSlab(
+private fun DrawScope.drawFlatSlab(
   x: Float,
   y: Float,
   w: Float,
   h: Float,
   fill: Color,
   rim: Color,
+  tilePx: Float,
 ) {
   drawRect(color = fill, topLeft = Offset(x, y), size = Size(w, h))
-  drawRect(color = rim, topLeft = Offset(x, y), size = Size(w, (h * 0.22f).coerceAtLeast(3f)))
+  val rimH = (tilePx * 0.14f).coerceAtMost(h * 0.30f).coerceAtLeast(2.5f)
+  drawRect(color = rim, topLeft = Offset(x, y), size = Size(w, rimH))
 }
 
 private fun DrawScope.drawPopups(
@@ -350,7 +362,7 @@ private fun DrawScope.drawPopups(
   textMeasurer: TextMeasurer,
   baseStyle: TextStyle,
   layoutCache: HashMap<String, TextLayoutResult>,
-  shadowColor: Color,
+  inkColor: Color,
 ) {
   val popups = engine.popups
   for (i in 0 until popups.size) {
@@ -361,14 +373,14 @@ private fun DrawScope.drawPopups(
     }
     val px = t.x * tilePx - layout.size.width * 0.5f
     val py = t.y * tilePx - layout.size.height * 0.5f
-    drawText(
-      textLayoutResult = layout,
-      color = shadowColor.copy(alpha = alpha * 0.92f),
-      topLeft = Offset(px + 2.5f, py + 2.5f),
+    drawRect(
+      color = inkColor.copy(alpha = alpha * 0.85f),
+      topLeft = Offset(px - 8f, py - 4f),
+      size = Size(layout.size.width + 16f, layout.size.height + 8f),
     )
     drawText(
       textLayoutResult = layout,
-      color = Color.White.copy(alpha = alpha),
+      color = Color(0xFFFFF8EC).copy(alpha = alpha),
       topLeft = Offset(px, py),
     )
   }

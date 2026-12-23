@@ -59,6 +59,7 @@ class PlayerController {
     solids: List<SolidRect>,
     dt: Float,
     gravityMultiplier: Float = 1f,
+    frictionMultiplier: Float = 1f,
   ): StepResult {
     if (player.dead) {
       player.deathTimer += dt
@@ -77,11 +78,11 @@ class PlayerController {
     val moveDir = (if (input.right) 1f else 0f) - (if (input.left) 1f else 0f)
     if (moveDir != 0f) {
       player.facingRight = moveDir > 0f
-      val accel = if (player.onGround) GROUND_ACCEL else AIR_ACCEL
+      val accel = (if (player.onGround) GROUND_ACCEL else AIR_ACCEL) * (if (frictionMultiplier < 0.5f) 0.52f else 1f)
       val target = moveDir * MOVE_SPEED
       player.vx = moveToward(player.vx, target, accel * dt)
     } else {
-      val friction = if (player.onGround) GROUND_FRICTION else AIR_FRICTION
+      val friction = (if (player.onGround) GROUND_FRICTION else AIR_FRICTION) * frictionMultiplier
       player.vx = moveToward(player.vx, 0f, friction * dt)
     }
 

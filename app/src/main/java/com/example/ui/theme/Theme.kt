@@ -11,29 +11,29 @@ private val TrapTalesColorScheme = darkColorScheme(
   primary = HeroCoral,
   onPrimary = CreamWhite,
   primaryContainer = CoinGold,
-  onPrimaryContainer = PanelShadow,
+  onPrimaryContainer = VoidInk,
   secondary = LeafEmerald,
-  onSecondary = PanelShadow,
+  onSecondary = VoidInk,
   secondaryContainer = SkyCyan,
-  onSecondaryContainer = PanelShadow,
+  onSecondaryContainer = VoidInk,
   tertiary = CoinGold,
-  onTertiary = PanelShadow,
+  onTertiary = VoidInk,
   background = NightIndigo,
   onBackground = CreamWhite,
   surface = PanelSlate,
   onSurface = CreamWhite,
-  surfaceVariant = PanelShadow,
+  surfaceVariant = PanelSlateDeep,
   onSurfaceVariant = TextDim,
   outline = PanelBorderLight,
   error = DangerRed,
   onError = CreamWhite,
 )
 
-private val PixelShapes = Shapes(
-  small = RoundedCornerShape(4.dp),
-  medium = RoundedCornerShape(6.dp),
-  large = RoundedCornerShape(8.dp),
-  extraLarge = RoundedCornerShape(10.dp),
+private val MinimalShapes = Shapes(
+  small = RoundedCornerShape(6.dp),
+  medium = RoundedCornerShape(8.dp),
+  large = RoundedCornerShape(10.dp),
+  extraLarge = RoundedCornerShape(12.dp),
 )
 
 @Composable
@@ -41,7 +41,7 @@ fun TrapTalesTheme(content: @Composable () -> Unit) {
   MaterialTheme(
     colorScheme = TrapTalesColorScheme,
     typography = TrapTalesTypography,
-    shapes = PixelShapes,
+    shapes = MinimalShapes,
     content = content,
   )
 }

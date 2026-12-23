@@ -17,6 +17,10 @@ data class HiddenSpikeTrap(
   val triggerYMin: Float = y - 2.6f,
   val triggerYMax: Float = y + 0.6f,
   val inverted: Boolean = false,
+  val activationDelay: Float = 0f,
+  var armed: Boolean = true,
+  var pendingDelay: Boolean = false,
+  var delayTimer: Float = 0f,
   var triggered: Boolean = false,
   var extendProgress: Float = 0f,
   var popTimer: Float = 0f,
@@ -106,6 +110,7 @@ data class FallingBlockTrap(
   val triggeredByExternal: Boolean = false, // Can be chained by switch or bait coin!
   val safeAfterLand: Boolean = true,         // Becomes a helpful stepping stone!
   val confettiOnly: Boolean = false,         // Harmless scare prank behind the player
+  var armed: Boolean = true,
   var y: Float = startY,
   var vy: Float = 0f,
   var state: FallingState = FallingState.IDLE,
@@ -127,6 +132,10 @@ data class SwitchPlate(
   val targetGateId: Int = -1,
   val triggersFallingId: Int? = null,  // Chained interaction!
   val triggersReactiveId: Int? = null, // Chained interaction!
+  val revealsHiddenDoor: Boolean = false,
+  val disarmsSlidingFloorIds: List<Int> = emptyList(),
+  val disarmsHiddenSpikeIds: List<Int> = emptyList(),
+  val disarmsRusherIds: List<Int> = emptyList(),
   val revealsPopup: String = "CLICK!",
   val hidden: Boolean = false,         // Blends subtly until approached/discovered
   var revealed: Boolean = !hidden,
@@ -207,6 +216,8 @@ data class DecoyDoor(
   val behavior: DecoyDoorBehavior,
   val runOffsetX: Float = 3.5f,
   val triggersSwitchId: Int? = null,
+  val armsSlidingFloorIds: List<Int> = emptyList(),
+  val armsHiddenSpikeIds: List<Int> = emptyList(),
   var x: Float = baseX,
   var y: Float = baseY,
   var triggered: Boolean = false,
@@ -223,9 +234,16 @@ data class FinishDoor(
   var unlocked: Boolean = (requiredSwitchId == null),
   val trollHopOffsetX: Float = 0f,
   val trollHopOffsetY: Float = 0f,
+  val secondHopOffsetX: Float = 0f,
+  val secondHopOffsetY: Float = 0f,
   var hiddenUntilDecoyId: Int? = null,
   var trollHopDone: Boolean = false,
   var trollHopping: Boolean = false,
+  var hopStage: Int = 0,
+  var hopStartX: Float = baseX,
+  var hopStartY: Float = baseY,
+  var hopTargetX: Float = baseX,
+  var hopTargetY: Float = baseY,
   var trollAnim: Float = 0f,
 )
 
@@ -247,10 +265,17 @@ data class SlidingFloorTrap(
   val triggerYMax: Float = 13f,
   val speed: Float = 9.5f,
   val vanishWhenDone: Boolean = false,
+  val activationDelay: Float = 0f,
+  val returnAfterDelay: Float = 0f,
   var x: Float = startX,
   var y: Float = startY,
   var dx: Float = 0f,
   var dy: Float = 0f,
+  var armed: Boolean = true,
+  var pendingDelay: Boolean = false,
+  var delayTimer: Float = 0f,
+  var returnTimer: Float = 0f,
+  var returning: Boolean = false,
   var triggered: Boolean = false,
   var done: Boolean = false,
   var message: String = "",
@@ -273,6 +298,7 @@ data class RushingHazard(
   val triggerYMax: Float = 13f,
   val triggeredBySwitchId: Int? = null,
   val speed: Float = 10.5f,
+  var armed: Boolean = true,
   var x: Float = startX,
   var y: Float = startY,
   var triggered: Boolean = false,
@@ -281,10 +307,39 @@ data class RushingHazard(
   val warnDelay: Float = 0.16f,
 )
 
+/**
+ * Invisible decision zone enabling multi-possibility chambers where the player's
+ * chosen route (low vs high, left vs right, pre- vs post-checkpoint) dynamically
+ * arms or disarms traps elsewhere in the room.
+ */
+data class RouteDecisionZone(
+  val id: Int,
+  val label: String,
+  val xMin: Float,
+  val xMax: Float,
+  val yMin: Float = 0f,
+  val yMax: Float = 14f,
+  val mutuallyExclusiveGroup: Int? = null,
+  val onlyBeforeCheckpoint: Boolean = false,
+  val onlyAfterCheckpoint: Boolean = false,
+  val armsHiddenSpikeIds: List<Int> = emptyList(),
+  val disarmsHiddenSpikeIds: List<Int> = emptyList(),
+  val armsSlidingFloorIds: List<Int> = emptyList(),
+  val disarmsSlidingFloorIds: List<Int> = emptyList(),
+  val armsRusherIds: List<Int> = emptyList(),
+  val disarmsRusherIds: List<Int> = emptyList(),
+  val armsFallingIds: List<Int> = emptyList(),
+  val disarmsFallingIds: List<Int> = emptyList(),
+  val revealsDoor: Boolean = false,
+  val popupText: String = "",
+  var triggered: Boolean = false,
+)
+
 enum class EnvTwist {
   NONE,
   REVERSE_CONTROLS,
   LOW_GRAVITY,
+  LOW_FRICTION,
 }
 
 /**

@@ -35,12 +35,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -61,11 +67,14 @@ import com.example.ui.theme.PanelSlate
 import com.example.ui.theme.PanelSlateDeep
 import com.example.ui.theme.TextDim
 import com.example.ui.theme.VoidInk
-import kotlin.math.roundToInt
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Custom stepped pixel-art icons drawn strictly on integer grid cells.
- * Eliminates generic Material rounded icons so the entire UI matches the game world.
+ * Clean, flat minimalist Level Devil-style icons & UI chrome.
+ * Crisp matte solid fills, bold flat borders, sharp flat offset drop shadows,
+ * zero glossy candy reflections, zero retro scanlines.
  */
 enum class PixelGlyph {
   PLAY,
@@ -88,264 +97,213 @@ enum class PixelGlyph {
   ARROW_UP,
 }
 
-private val glyphMaps: Map<PixelGlyph, List<String>> = mapOf(
-  PixelGlyph.PLAY to listOf(
-    "##.....",
-    "####...",
-    "######.",
-    "#######",
-    "######.",
-    "####...",
-    "##.....",
-  ),
-  PixelGlyph.PAUSE to listOf(
-    "##..##",
-    "##..##",
-    "##..##",
-    "##..##",
-    "##..##",
-    "##..##",
-    "##..##",
-  ),
-  PixelGlyph.RESTART to listOf(
-    "..####..",
-    ".#...##.",
-    "#...###.",
-    "#...#...",
-    "#..#..#.",
-    ".#...#..",
-    "..###...",
-  ),
-  PixelGlyph.HOME to listOf(
-    "...#...",
-    "..###..",
-    ".#####.",
-    "#######",
-    ".#...#.",
-    ".#.#.#.",
-    ".#####.",
-  ),
-  PixelGlyph.BACK to listOf(
-    "...##..",
-    "..##...",
-    ".######",
-    "#######",
-    ".######",
-    "..##...",
-    "...##..",
-  ),
-  PixelGlyph.GEAR to listOf(
-    "..###..",
-    "#.#.#.#",
-    ".#####.",
-    "##...##",
-    ".#####.",
-    "#.#.#.#",
-    "..###..",
-  ),
-  PixelGlyph.GRID to listOf(
-    "###.###",
-    "###.###",
-    "###.###",
-    ".......",
-    "###.###",
-    "###.###",
-    "###.###",
-  ),
-  PixelGlyph.SFX_ON to listOf(
-    "...#...",
-    "..##.#.",
-    "####..#",
-    "####..#",
-    "####..#",
-    "..##.#.",
-    "...#...",
-  ),
-  PixelGlyph.SFX_OFF to listOf(
-    "...#...",
-    "..##...",
-    "####.#.",
-    "####..#",
-    "####.#.",
-    "..##...",
-    "...#...",
-  ),
-  PixelGlyph.MUSIC_ON to listOf(
-    "..#####",
-    "..#...#",
-    "..#####",
-    "..#...#",
-    ".##..##",
-    "###.###",
-    ".#...#.",
-  ),
-  PixelGlyph.MUSIC_OFF to listOf(
-    "#..####",
-    ".#.#..#",
-    "..#.##.",
-    "..##...",
-    ".###.#.",
-    "###...#",
-    ".#.....",
-  ),
-  PixelGlyph.LOCK to listOf(
-    "..###..",
-    ".#...#.",
-    ".#...#.",
-    "#######",
-    "###.###",
-    "###.###",
-    "#######",
-  ),
-  PixelGlyph.SKULL to listOf(
-    ".#####.",
-    "#######",
-    "##.#.##",
-    "##.#.##",
-    "#######",
-    ".#.#.#.",
-    ".#####.",
-  ),
-  PixelGlyph.CHECK to listOf(
-    "......#",
-    ".....##",
-    "....##.",
-    "#..##..",
-    "####...",
-    ".##....",
-    ".......",
-  ),
-  PixelGlyph.BOLT to listOf(
-    "...###.",
-    "..###..",
-    ".#####.",
-    "..####.",
-    "..###..",
-    ".##....",
-    "#......",
-  ),
-  PixelGlyph.ARROW_LEFT to listOf(
-    "....##.",
-    "...###.",
-    "..####.",
-    ".#####.",
-    "..####.",
-    "...###.",
-    "....##.",
-  ),
-  PixelGlyph.ARROW_RIGHT to listOf(
-    ".##....",
-    ".###...",
-    ".####..",
-    ".#####.",
-    ".####..",
-    ".###...",
-    ".##....",
-  ),
-  PixelGlyph.ARROW_UP to listOf(
-    "...#...",
-    "..###..",
-    ".#####.",
-    "#######",
-    "..###..",
-    "..###..",
-    ".......",
-  ),
-)
-
 @Composable
 fun PixelIcon(
   glyph: PixelGlyph,
   color: Color,
   modifier: Modifier = Modifier,
-  shadowColor: Color? = VoidInk,
+  shadowColor: Color? = null,
 ) {
-  val rows = glyphMaps[glyph] ?: return
   Canvas(modifier = modifier) {
-    val rowsCount = rows.size
-    val colsCount = rows[0].length
-    val cellW = size.width / colsCount
-    val cellH = size.height / rowsCount
-    val shadowShift = (cellH * 0.35f).coerceAtLeast(1.5f)
-    if (shadowColor != null) {
-      for (r in 0 until rowsCount) {
-        val row = rows[r]
-        for (c in 0 until colsCount) {
-          if (row[c] == '#') {
-            drawRect(
-              color = shadowColor,
-              topLeft = Offset(c * cellW, r * cellH + shadowShift),
-              size = Size(cellW + 0.6f, cellH + 0.6f),
-            )
+    val w = size.width
+    val h = size.height
+    val strokeW = (minOf(w, h) * 0.14f).coerceAtLeast(2f)
+    val drawPass: (Color, Float) -> Unit = { c, oy ->
+      when (glyph) {
+        PixelGlyph.PLAY -> {
+          val p = Path().apply {
+            moveTo(w * 0.24f, h * 0.16f + oy)
+            lineTo(w * 0.84f, h * 0.50f + oy)
+            lineTo(w * 0.24f, h * 0.84f + oy)
+            close()
+          }
+          drawPath(p, c)
+        }
+        PixelGlyph.PAUSE -> {
+          drawRect(c, Offset(w * 0.20f, h * 0.16f + oy), Size(w * 0.22f, h * 0.68f))
+          drawRect(c, Offset(w * 0.58f, h * 0.16f + oy), Size(w * 0.22f, h * 0.68f))
+        }
+        PixelGlyph.RESTART -> {
+          drawArc(
+            color = c,
+            startAngle = 35f,
+            sweepAngle = 290f,
+            useCenter = false,
+            topLeft = Offset(w * 0.16f, h * 0.16f + oy),
+            size = Size(w * 0.68f, h * 0.68f),
+            style = Stroke(width = strokeW, cap = StrokeCap.Butt),
+          )
+          val tip = Path().apply {
+            moveTo(w * 0.68f, h * 0.10f + oy)
+            lineTo(w * 0.88f, h * 0.30f + oy)
+            lineTo(w * 0.60f, h * 0.34f + oy)
+            close()
+          }
+          drawPath(tip, c)
+        }
+        PixelGlyph.HOME -> {
+          val roof = Path().apply {
+            moveTo(w * 0.10f, h * 0.48f + oy)
+            lineTo(w * 0.50f, h * 0.14f + oy)
+            lineTo(w * 0.90f, h * 0.48f + oy)
+            close()
+          }
+          drawPath(roof, c)
+          drawRect(c, Offset(w * 0.24f, h * 0.46f + oy), Size(w * 0.52f, h * 0.40f))
+        }
+        PixelGlyph.BACK, PixelGlyph.ARROW_LEFT -> {
+          val p = Path().apply {
+            moveTo(w * 0.66f, h * 0.18f + oy)
+            lineTo(w * 0.26f, h * 0.50f + oy)
+            lineTo(w * 0.66f, h * 0.82f + oy)
+          }
+          drawPath(p, c, style = Stroke(width = strokeW * 1.15f, cap = StrokeCap.Square, join = StrokeJoin.Miter))
+        }
+        PixelGlyph.ARROW_RIGHT -> {
+          val p = Path().apply {
+            moveTo(w * 0.34f, h * 0.18f + oy)
+            lineTo(w * 0.74f, h * 0.50f + oy)
+            lineTo(w * 0.34f, h * 0.82f + oy)
+          }
+          drawPath(p, c, style = Stroke(width = strokeW * 1.15f, cap = StrokeCap.Square, join = StrokeJoin.Miter))
+        }
+        PixelGlyph.ARROW_UP -> {
+          val p = Path().apply {
+            moveTo(w * 0.18f, h * 0.66f + oy)
+            lineTo(w * 0.50f, h * 0.26f + oy)
+            lineTo(w * 0.82f, h * 0.66f + oy)
+          }
+          drawPath(p, c, style = Stroke(width = strokeW * 1.15f, cap = StrokeCap.Square, join = StrokeJoin.Miter))
+        }
+        PixelGlyph.GEAR -> {
+          val cx = w * 0.5f
+          val cy = h * 0.5f + oy
+          for (i in 0 until 6) {
+            val a = i * (PI / 3.0)
+            val tx = cx + cos(a).toFloat() * w * 0.32f
+            val ty = cy + sin(a).toFloat() * h * 0.32f
+            drawRect(c, Offset(tx - w * 0.10f, ty - h * 0.10f), Size(w * 0.20f, h * 0.20f))
+          }
+          drawCircle(c, w * 0.29f, Offset(cx, cy))
+          drawCircle(Color(0x661B1115), w * 0.12f, Offset(cx, cy))
+        }
+        PixelGlyph.GRID -> {
+          val pad = w * 0.14f
+          val gap = w * 0.12f
+          val sz = (w - pad * 2f - gap) * 0.5f
+          drawRect(c, Offset(pad, pad + oy), Size(sz, sz))
+          drawRect(c, Offset(pad + sz + gap, pad + oy), Size(sz, sz))
+          drawRect(c, Offset(pad, pad + sz + gap + oy), Size(sz, sz))
+          drawRect(c, Offset(pad + sz + gap, pad + sz + gap + oy), Size(sz, sz))
+        }
+        PixelGlyph.SFX_ON, PixelGlyph.SFX_OFF -> {
+          val cone = Path().apply {
+            moveTo(w * 0.16f, h * 0.36f + oy)
+            lineTo(w * 0.34f, h * 0.36f + oy)
+            lineTo(w * 0.56f, h * 0.18f + oy)
+            lineTo(w * 0.56f, h * 0.82f + oy)
+            lineTo(w * 0.34f, h * 0.64f + oy)
+            lineTo(w * 0.16f, h * 0.64f + oy)
+            close()
+          }
+          drawPath(cone, c)
+          if (glyph == PixelGlyph.SFX_ON) {
+            drawArc(c, -45f, 90f, false, Offset(w * 0.44f, h * 0.24f + oy), Size(w * 0.38f, h * 0.52f), style = Stroke(strokeW * 0.9f))
+          } else {
+            drawLine(c, Offset(w * 0.66f, h * 0.36f + oy), Offset(w * 0.88f, h * 0.64f + oy), strokeW * 0.9f)
+            drawLine(c, Offset(w * 0.88f, h * 0.36f + oy), Offset(w * 0.66f, h * 0.64f + oy), strokeW * 0.9f)
           }
         }
-      }
-    }
-    for (r in 0 until rowsCount) {
-      val row = rows[r]
-      for (c in 0 until colsCount) {
-        if (row[c] == '#') {
-          drawRect(
-            color = color,
-            topLeft = Offset(c * cellW, r * cellH),
-            size = Size(cellW + 0.6f, cellH + 0.6f),
-          )
+        PixelGlyph.MUSIC_ON, PixelGlyph.MUSIC_OFF -> {
+          drawRect(c, Offset(w * 0.18f, h * 0.60f + oy), Size(w * 0.24f, h * 0.22f))
+          drawRect(c, Offset(w * 0.58f, h * 0.52f + oy), Size(w * 0.24f, h * 0.22f))
+          drawLine(c, Offset(w * 0.38f, h * 0.72f + oy), Offset(w * 0.38f, h * 0.22f + oy), strokeW * 0.8f)
+          drawLine(c, Offset(w * 0.78f, h * 0.64f + oy), Offset(w * 0.78f, h * 0.16f + oy), strokeW * 0.8f)
+          drawLine(c, Offset(w * 0.38f, h * 0.22f + oy), Offset(w * 0.78f, h * 0.16f + oy), strokeW)
+          if (glyph == PixelGlyph.MUSIC_OFF) {
+            drawLine(c, Offset(w * 0.16f, h * 0.18f + oy), Offset(w * 0.84f, h * 0.84f + oy), strokeW * 0.9f)
+          }
+        }
+        PixelGlyph.LOCK -> {
+          drawArc(c, 180f, 180f, false, Offset(w * 0.28f, h * 0.14f + oy), Size(w * 0.44f, h * 0.44f), style = Stroke(strokeW * 0.95f))
+          drawRect(c, Offset(w * 0.18f, h * 0.42f + oy), Size(w * 0.64f, h * 0.44f))
+        }
+        PixelGlyph.SKULL -> {
+          drawRect(c, Offset(w * 0.20f, h * 0.16f + oy), Size(w * 0.60f, h * 0.50f))
+          drawRect(c, Offset(w * 0.30f, h * 0.62f + oy), Size(w * 0.40f, h * 0.22f))
+          drawRect(Color(0xBB1B1115), Offset(w * 0.31f, h * 0.34f + oy), Size(w * 0.13f, h * 0.14f))
+          drawRect(Color(0xBB1B1115), Offset(w * 0.56f, h * 0.34f + oy), Size(w * 0.13f, h * 0.14f))
+        }
+        PixelGlyph.CHECK -> {
+          val p = Path().apply {
+            moveTo(w * 0.18f, h * 0.52f + oy)
+            lineTo(w * 0.42f, h * 0.76f + oy)
+            lineTo(w * 0.84f, h * 0.26f + oy)
+          }
+          drawPath(p, c, style = Stroke(width = strokeW * 1.25f, cap = StrokeCap.Square, join = StrokeJoin.Miter))
+        }
+        PixelGlyph.BOLT -> {
+          val p = Path().apply {
+            moveTo(w * 0.56f, h * 0.12f + oy)
+            lineTo(w * 0.22f, h * 0.54f + oy)
+            lineTo(w * 0.50f, h * 0.54f + oy)
+            lineTo(w * 0.42f, h * 0.88f + oy)
+            lineTo(w * 0.78f, h * 0.44f + oy)
+            lineTo(w * 0.50f, h * 0.44f + oy)
+            close()
+          }
+          drawPath(p, c)
         }
       }
     }
+    if (shadowColor != null) {
+      drawPass(shadowColor.copy(alpha = 0.40f), (h * 0.06f).coerceAtLeast(1.2f))
+    }
+    drawPass(color, 0f)
   }
 }
 
 /**
- * Beveled arcade panel with crisp hard ink outline, top highlight, bottom shade,
- * hard offset drop shadow, and corner pixel rivets.
+ * Clean flat Level Devil geometric card / button modifier:
+ * crisp matte fill, thin solid border, hard flat offset shadow.
  */
 fun Modifier.pixelBevelBox(
   fill: Color,
-  borderTop: Color,
-  borderBottom: Color,
+  @Suppress("UNUSED_PARAMETER") borderTop: Color,
+  @Suppress("UNUSED_PARAMETER") borderBottom: Color,
   outline: Color = VoidInk,
   shadowDepthDp: Dp = 4.dp,
-  bevelDp: Dp = 3.dp,
-  outlineDp: Dp = 3.dp,
-  showRivets: Boolean = false,
+  @Suppress("UNUSED_PARAMETER") bevelDp: Dp = 2.dp,
+  outlineDp: Dp = 2.5.dp,
+  @Suppress("UNUSED_PARAMETER") showRivets: Boolean = false,
 ): Modifier = this.drawBehind {
   val s = shadowDepthDp.toPx()
-  val b = bevelDp.toPx()
   val o = outlineDp.toPx()
   val w = size.width
   val h = size.height
+  val r = CornerRadius(6.dp.toPx(), 6.dp.toPx())
 
-  // Hard pixel drop shadow
   if (s > 0f) {
-    drawRect(color = outline.copy(alpha = 0.62f), topLeft = Offset(0f, s), size = Size(w, h))
-  }
-  // Outer thick ink frame
-  drawRect(color = outline, topLeft = Offset.Zero, size = Size(w, h))
-  // Inner fill
-  drawRect(color = fill, topLeft = Offset(o, o), size = Size((w - o * 2f).coerceAtLeast(0f), (h - o * 2f).coerceAtLeast(0f)))
-  // Top & left highlight bevel
-  drawRect(color = borderTop, topLeft = Offset(o, o), size = Size((w - o * 2f).coerceAtLeast(0f), b))
-  drawRect(color = borderTop.copy(alpha = 0.65f), topLeft = Offset(o, o), size = Size(b, (h - o * 2f - b).coerceAtLeast(0f)))
-  // Bottom & right shade bevel
-  drawRect(color = borderBottom, topLeft = Offset(o, (h - o - b).coerceAtLeast(0f)), size = Size((w - o * 2f).coerceAtLeast(0f), b))
-  drawRect(color = borderBottom.copy(alpha = 0.7f), topLeft = Offset((w - o - b).coerceAtLeast(0f), o + b), size = Size(b, (h - o * 2f - b).coerceAtLeast(0f)))
-
-  // Optional corner pixel rivets
-  if (showRivets) {
-    val rSize = (b * 1.15f).coerceAtLeast(4f)
-    val pad = o + b + 3f
-    val rivetOffsets = listOf(
-      Offset(pad, pad),
-      Offset(w - pad - rSize, pad),
-      Offset(pad, h - pad - rSize),
-      Offset(w - pad - rSize, h - pad - rSize),
+    drawRoundRect(
+      color = outline,
+      topLeft = Offset(s * 0.4f, s),
+      size = Size(w, h),
+      cornerRadius = r,
     )
-    for (pt in rivetOffsets) {
-      drawRect(color = outline, topLeft = pt, size = Size(rSize, rSize))
-      drawRect(color = borderTop.copy(alpha = 0.85f), topLeft = Offset(pt.x, pt.y), size = Size(rSize * 0.6f, rSize * 0.6f))
-    }
   }
+  drawRoundRect(
+    color = fill,
+    topLeft = Offset.Zero,
+    size = Size(w, h),
+    cornerRadius = r,
+  )
+  drawRoundRect(
+    color = outline,
+    topLeft = Offset.Zero,
+    size = Size(w, h),
+    cornerRadius = r,
+    style = Stroke(width = o),
+  )
 }
 
 @Composable
@@ -355,7 +313,7 @@ fun PixelPanel(
   highlight: Color = PanelHighlight,
   shade: Color = PanelSlateDeep,
   shadowDepth: Dp = 6.dp,
-  showRivets: Boolean = true,
+  showRivets: Boolean = false,
   content: @Composable BoxScope.() -> Unit,
 ) {
   Box(
@@ -366,7 +324,6 @@ fun PixelPanel(
         borderBottom = shade,
         outline = VoidInk,
         shadowDepthDp = shadowDepth,
-        bevelDp = 3.dp,
         outlineDp = 3.dp,
         showRivets = showRivets,
       )
@@ -375,10 +332,6 @@ fun PixelPanel(
   )
 }
 
-/**
- * Tactile press-down arcade button with spring-free crisp pixel drop physics.
- * Enforces >= 48.dp touch target and zero Material default styling.
- */
 @Composable
 fun PixelButton(
   text: String,
@@ -391,7 +344,7 @@ fun PixelButton(
   icon: PixelGlyph? = null,
   enabled: Boolean = true,
   compact: Boolean = false,
-  fontSizeSp: Float = if (compact) 10f else 12f,
+  fontSizeSp: Float = if (compact) 12f else 15f,
 ) {
   val interaction = remember { MutableInteractionSource() }
   val pressed by interaction.collectIsPressedAsState()
@@ -399,8 +352,6 @@ fun PixelButton(
   val shadowDp = if (pressed && enabled) 1.dp else 4.dp
 
   val effectiveFill = if (enabled) fill else LockedGray
-  val effectiveHighlight = if (enabled) highlight else PanelHighlight.copy(alpha = 0.4f)
-  val effectiveShade = if (enabled) shade else LockedDark
   val effectiveText = if (enabled) contentColor else TextDim
 
   Box(
@@ -409,12 +360,11 @@ fun PixelButton(
       .offset { IntOffset(0, shiftDp.roundToPx()) }
       .pixelBevelBox(
         fill = effectiveFill,
-        borderTop = effectiveHighlight,
-        borderBottom = effectiveShade,
+        borderTop = highlight,
+        borderBottom = shade,
         outline = VoidInk,
         shadowDepthDp = shadowDp,
-        bevelDp = if (compact) 2.dp else 3.dp,
-        outlineDp = 3.dp,
+        outlineDp = 2.5.dp,
       )
       .clickable(
         interactionSource = interaction,
@@ -434,15 +384,15 @@ fun PixelButton(
         PixelIcon(
           glyph = icon,
           color = effectiveText,
-          shadowColor = if (effectiveText == VoidInk) null else VoidInk,
-          modifier = Modifier.size(if (compact) 14.dp else 18.dp),
+          modifier = Modifier.size(if (compact) 15.dp else 18.dp),
         )
       }
       Text(
         text = text,
         style = MaterialTheme.typography.labelLarge.copy(
           fontSize = fontSizeSp.sp,
-          letterSpacing = 0.8.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 0.6.sp,
         ),
         color = effectiveText,
         maxLines = 1,
@@ -463,7 +413,7 @@ fun PixelIconButton(
   highlight: Color = PanelHighlight,
   shade: Color = PanelSlateDeep,
   iconColor: Color = CreamWhite,
-  iconSize: Dp = 20.dp,
+  iconSize: Dp = 21.dp,
 ) {
   val interaction = remember { MutableInteractionSource() }
   val pressed by interaction.collectIsPressedAsState()
@@ -480,7 +430,6 @@ fun PixelIconButton(
         borderBottom = shade,
         outline = VoidInk,
         shadowDepthDp = shadowDp,
-        bevelDp = 2.dp,
         outlineDp = 2.5.dp,
       )
       .clickable(
@@ -495,7 +444,6 @@ fun PixelIconButton(
     PixelIcon(
       glyph = glyph,
       color = iconColor,
-      shadowColor = if (iconColor == VoidInk) null else VoidInk,
       modifier = Modifier.size(iconSize),
     )
   }
@@ -506,7 +454,7 @@ fun PixelBadge(
   text: String,
   modifier: Modifier = Modifier,
   fill: Color = PanelSlateDeep,
-  borderColor: Color = PanelHighlight,
+  borderColor: Color = VoidInk,
   textColor: Color = CreamWhite,
   glyph: PixelGlyph? = null,
   glyphColor: Color = CoinGold,
@@ -517,42 +465,33 @@ fun PixelBadge(
         fill = fill,
         borderTop = borderColor,
         borderBottom = VoidInk,
-        outline = VoidInk,
+        outline = borderColor,
         shadowDepthDp = 2.dp,
-        bevelDp = 1.5.dp,
         outlineDp = 2.dp,
       )
-      .padding(horizontal = 10.dp, vertical = 5.dp),
+      .padding(horizontal = 11.dp, vertical = 5.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     if (glyph != null) {
-      PixelIcon(
-        glyph = glyph,
-        color = glyphColor,
-        shadowColor = VoidInk,
-        modifier = Modifier.size(14.dp),
-      )
+      PixelIcon(glyph = glyph, color = glyphColor, modifier = Modifier.size(14.dp))
     }
     Text(
       text = text,
-      style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+      style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.ExtraBold),
       color = textColor,
       maxLines = 1,
     )
   }
 }
 
-/**
- * Stepped pixel title text with hard 2-layer arcade drop shadow.
- */
 @Composable
 fun PixelOutlinedTitle(
   text: String,
   color: Color,
   fontSizeSp: Float,
   modifier: Modifier = Modifier,
-  shadowOffsetDp: Dp = 4.dp,
+  shadowOffsetDp: Dp = 3.dp,
   shadowColor: Color = VoidInk,
 ) {
   Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -560,10 +499,11 @@ fun PixelOutlinedTitle(
       text = text,
       style = MaterialTheme.typography.displayLarge.copy(
         fontSize = fontSizeSp.sp,
-        letterSpacing = 2.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
       ),
       color = shadowColor,
-      modifier = Modifier.offset(x = shadowOffsetDp, y = shadowOffsetDp),
+      modifier = Modifier.offset(x = shadowOffsetDp * 0.45f, y = shadowOffsetDp),
       textAlign = TextAlign.Center,
       maxLines = 1,
     )
@@ -571,7 +511,8 @@ fun PixelOutlinedTitle(
       text = text,
       style = MaterialTheme.typography.displayLarge.copy(
         fontSize = fontSizeSp.sp,
-        letterSpacing = 2.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
       ),
       color = color,
       textAlign = TextAlign.Center,
@@ -580,9 +521,6 @@ fun PixelOutlinedTitle(
   }
 }
 
-/**
- * Custom chunky pixel-art rocker switch for the Settings panel.
- */
 @Composable
 fun PixelToggleRow(
   label: String,
@@ -599,19 +537,15 @@ fun PixelToggleRow(
       .fillMaxWidth()
       .pixelBevelBox(
         fill = PanelSlateDeep,
-        borderTop = PanelHighlight.copy(alpha = 0.5f),
+        borderTop = PanelSlate,
         borderBottom = VoidInk,
         outline = VoidInk,
         shadowDepthDp = 2.dp,
-        bevelDp = 2.dp,
         outlineDp = 2.dp,
       )
-      .clickable(
-        role = Role.Switch,
-        onClick = onToggle,
-      )
+      .clickable(role = Role.Switch, onClick = onToggle)
       .sizeIn(minHeight = 52.dp)
-      .padding(horizontal = 12.dp, vertical = 6.dp),
+      .padding(horizontal = 14.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween,
   ) {
@@ -628,14 +562,14 @@ fun PixelToggleRow(
       Column {
         Text(
           text = label,
-          style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+          style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
           color = CreamWhite,
           maxLines = 1,
         )
         if (!subtitle.isNullOrBlank()) {
           Text(
             text = subtitle,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = TextDim,
             maxLines = 1,
           )
@@ -647,53 +581,37 @@ fun PixelToggleRow(
 
     Box(
       modifier = Modifier
-        .width(68.dp)
-        .height(34.dp)
+        .width(66.dp)
+        .height(32.dp)
         .pixelBevelBox(
           fill = if (checked) LeafEmerald else LockedGray,
           borderTop = if (checked) LeafEmeraldBright else PanelHighlight,
           borderBottom = if (checked) LeafDark else LockedDark,
           outline = VoidInk,
           shadowDepthDp = 0.dp,
-          bevelDp = 2.dp,
           outlineDp = 2.dp,
         ),
       contentAlignment = Alignment.Center,
     ) {
       Text(
         text = if (checked) onText else offText,
-        style = MaterialTheme.typography.labelLarge.copy(fontSize = 10.sp),
+        style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
         color = if (checked) VoidInk else CreamWhite,
       )
     }
   }
 }
 
-/**
- * Full-screen overlay scrim that swallows ALL pointer input so zero touches ever leak
- * through menus, pause, settings, game over, or clear screens to the gameplay layer!
- */
 @Composable
 fun PixelModalScrim(
-  scrimColor: Color = Color(0xC2090C16),
+  scrimColor: Color = Color(0xC81A1014),
   content: @Composable BoxScope.() -> Unit,
 ) {
   Box(
     modifier = Modifier
       .fillMaxSize()
       .background(scrimColor)
-      .drawBehind {
-        // Subtle retro scanline-grid texture
-        val step = 12f
-        val lineColor = Color(0x16FFFFFF)
-        var y = 0f
-        while (y < size.height) {
-          drawRect(color = lineColor, topLeft = Offset(0f, y), size = Size(size.width, 1.5f))
-          y += step
-        }
-      }
       .pointerInput(Unit) {
-        // Swallow every touch/drag event underneath this modal
         awaitPointerEventScope {
           while (true) {
             val event = awaitPointerEvent()
@@ -721,21 +639,19 @@ fun PixelDialogFrame(
 ) {
   val pop by animateFloatAsState(
     targetValue = 1f,
-    animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium),
+    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
     label = "dialog_pop",
   )
 
   PixelPanel(
-    modifier = modifier
-      .graphicsLayer {
-        scaleX = pop
-        scaleY = pop
-      },
+    modifier = modifier.graphicsLayer {
+      scaleX = pop
+      scaleY = pop
+    },
     fill = PanelSlate,
     highlight = PanelHighlight,
     shade = PanelSlateDeep,
-    shadowDepth = 8.dp,
-    showRivets = true,
+    shadowDepth = 6.dp,
   ) {
     Column(
       modifier = Modifier
@@ -744,7 +660,6 @@ fun PixelDialogFrame(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      // Colored arcade header strip
       Row(
         modifier = Modifier
           .fillMaxWidth()
@@ -752,9 +667,8 @@ fun PixelDialogFrame(
             fill = PanelSlateDeep,
             borderTop = accentBarColor,
             borderBottom = VoidInk,
-            outline = VoidInk,
+            outline = accentBarColor,
             shadowDepthDp = 2.dp,
-            bevelDp = 2.dp,
             outlineDp = 2.dp,
           )
           .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -762,18 +676,14 @@ fun PixelDialogFrame(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         if (bannerGlyph != null) {
-          PixelIcon(
-            glyph = bannerGlyph,
-            color = bannerColor,
-            modifier = Modifier.size(20.dp),
-          )
+          PixelIcon(glyph = bannerGlyph, color = bannerColor, modifier = Modifier.size(20.dp))
           Spacer(modifier = Modifier.width(10.dp))
         }
         PixelOutlinedTitle(
           text = title,
           color = titleColor,
-          fontSizeSp = 18f,
-          shadowOffsetDp = 2.5.dp,
+          fontSizeSp = 21f,
+          shadowOffsetDp = 2.dp,
         )
       }
       content()
@@ -793,34 +703,33 @@ fun PixelStatCell(
     modifier = modifier
       .pixelBevelBox(
         fill = PanelSlateDeep,
-        borderTop = PanelHighlight.copy(alpha = 0.65f),
+        borderTop = PanelSlate,
         borderBottom = VoidInk,
         outline = VoidInk,
         shadowDepthDp = 2.dp,
-        bevelDp = 1.5.dp,
         outlineDp = 2.dp,
       )
       .padding(horizontal = 10.dp, vertical = 8.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(3.dp),
+    verticalArrangement = Arrangement.spacedBy(2.dp),
   ) {
     Row(
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
+      horizontalArrangement = Arrangement.spacedBy(5.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       if (glyph != null) {
-        PixelIcon(glyph = glyph, color = valueColor, modifier = Modifier.size(11.dp))
+        PixelIcon(glyph = glyph, color = valueColor, modifier = Modifier.size(12.dp))
       }
       Text(
         text = label,
-        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
         color = TextDim,
         maxLines = 1,
       )
     }
     Text(
       text = value,
-      style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+      style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
       color = valueColor,
       maxLines = 1,
     )
