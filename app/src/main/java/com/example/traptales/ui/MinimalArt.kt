@@ -376,4 +376,83 @@ object MinimalArt {
     drawRect(eyeFill, Offset(x + w * 0.23f, ey), Size(ew, eh))
     drawRect(eyeFill, Offset(x + w * 0.59f, ey), Size(ew, eh))
   }
+
+  /**
+   * Minimalist flat Level Devil signpost & innocent bush props (which may betray the player).
+   */
+  fun DrawScope.drawDecorProp(
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    isBush: Boolean,
+    arrowDir: Int, // 0=right, 1=left, 2=up, 3=wait/clock, 4=skull
+    flipped: Boolean,
+    angry: Boolean,
+    inkColor: Color,
+    accentColor: Color,
+    dangerColor: Color,
+  ) {
+    if (isBush) {
+      val fill = if (angry) dangerColor else Color(0xFF4B8F56)
+      val rim = if (angry) inkColor else Color(0xFF6AB876)
+      val baseY = y + h
+      drawRoundRect(
+        color = fill,
+        topLeft = Offset(x + w * 0.08f, y + h * 0.42f),
+        size = Size(w * 0.84f, h * 0.58f),
+        cornerRadius = CornerRadius(w * 0.24f, w * 0.24f),
+      )
+      drawCircle(color = rim, radius = w * 0.24f, center = Offset(x + w * 0.34f, y + h * 0.54f))
+      drawCircle(color = fill, radius = w * 0.28f, center = Offset(x + w * 0.54f, y + h * 0.44f))
+      drawCircle(color = rim, radius = w * 0.21f, center = Offset(x + w * 0.70f, y + h * 0.58f))
+      drawRect(inkColor, Offset(x + w * 0.06f, baseY - h * 0.08f), Size(w * 0.88f, h * 0.08f))
+      if (angry) {
+        drawRect(eyeWhite, Offset(x + w * 0.32f, y + h * 0.54f), Size(w * 0.12f, h * 0.12f))
+        drawRect(eyeWhite, Offset(x + w * 0.58f, y + h * 0.54f), Size(w * 0.12f, h * 0.12f))
+      }
+      return
+    }
+
+    // Minimalist wooden/ink signpost
+    val postW = (w * 0.14f).coerceAtLeast(3f)
+    drawRect(inkColor, Offset(x + (w - postW) * 0.5f, y + h * 0.32f), Size(postW, h * 0.68f))
+    val boardY = y + h * 0.06f
+    val boardH = h * 0.44f
+    drawRoundRect(
+      color = inkColor,
+      topLeft = Offset(x + w * 0.06f, boardY),
+      size = Size(w * 0.88f, boardH),
+      cornerRadius = CornerRadius(w * 0.08f, w * 0.08f),
+    )
+    val effectiveDir = if (flipped && arrowDir == 0) 2 else if (flipped && arrowDir == 1) 0 else arrowDir
+    val cx = x + w * 0.50f
+    val cy = boardY + boardH * 0.50f
+    val glyphColor = if (effectiveDir == 4) dangerColor else accentColor
+    val sw = (w * 0.09f).coerceAtLeast(2.2f)
+    when (effectiveDir) {
+      0 -> {
+        drawLine(glyphColor, Offset(x + w * 0.24f, cy), Offset(x + w * 0.72f, cy), sw, cap = StrokeCap.Round)
+        drawLine(glyphColor, Offset(x + w * 0.56f, cy - boardH * 0.22f), Offset(x + w * 0.74f, cy), sw, cap = StrokeCap.Round)
+        drawLine(glyphColor, Offset(x + w * 0.56f, cy + boardH * 0.22f), Offset(x + w * 0.74f, cy), sw, cap = StrokeCap.Round)
+      }
+      1 -> {
+        drawLine(glyphColor, Offset(x + w * 0.28f, cy), Offset(x + w * 0.76f, cy), sw, cap = StrokeCap.Round)
+        drawLine(glyphColor, Offset(x + w * 0.44f, cy - boardH * 0.22f), Offset(x + w * 0.26f, cy), sw, cap = StrokeCap.Round)
+        drawLine(glyphColor, Offset(x + w * 0.44f, cy + boardH * 0.22f), Offset(x + w * 0.26f, cy), sw, cap = StrokeCap.Round)
+      }
+      2 -> {
+        drawLine(glyphColor, Offset(cx, boardY + boardH * 0.78f), Offset(cx, boardY + boardH * 0.22f), sw, cap = StrokeCap.Round)
+        drawLine(glyphColor, Offset(cx - w * 0.16f, boardY + boardH * 0.44f), Offset(cx, boardY + boardH * 0.20f), sw, cap = StrokeCap.Round)
+        drawLine(glyphColor, Offset(cx + w * 0.16f, boardY + boardH * 0.44f), Offset(cx, boardY + boardH * 0.20f), sw, cap = StrokeCap.Round)
+      }
+      3 -> {
+        drawCircle(glyphColor, radius = boardH * 0.28f, center = Offset(cx, cy), style = Stroke(width = sw))
+      }
+      else -> {
+        drawLine(glyphColor, Offset(cx - w * 0.16f, cy - boardH * 0.22f), Offset(cx + w * 0.16f, cy + boardH * 0.22f), sw, cap = StrokeCap.Round)
+        drawLine(glyphColor, Offset(cx + w * 0.16f, cy - boardH * 0.22f), Offset(cx - w * 0.16f, cy + boardH * 0.22f), sw, cap = StrokeCap.Round)
+      }
+    }
+  }
 }

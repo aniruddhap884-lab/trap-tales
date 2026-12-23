@@ -13,6 +13,7 @@ import com.example.traptales.traps.FinishDoor
 import com.example.traptales.traps.GateBarrier
 import com.example.traptales.traps.GhostWall
 import com.example.traptales.traps.HiddenSpikeTrap
+import com.example.traptales.traps.JumpTogglePlatform
 import com.example.traptales.traps.MovingPlatform
 import com.example.traptales.traps.ReactivePlatform
 import com.example.traptales.traps.RouteDecisionZone
@@ -60,6 +61,7 @@ data class LevelDefinition(
   val hiddenSpikes: List<HiddenSpikeTrap> = emptyList(),
   val disappearing: List<DisappearingPlatform> = emptyList(),
   val fakeSafe: List<FakeSafePlatform> = emptyList(),
+  val jumpToggle: List<JumpTogglePlatform> = emptyList(),
   val moving: List<MovingPlatform> = emptyList(),
   val reactive: List<ReactivePlatform> = emptyList(),
   val slidingFloors: List<SlidingFloorTrap> = emptyList(),

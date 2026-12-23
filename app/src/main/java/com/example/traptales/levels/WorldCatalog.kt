@@ -4,17 +4,17 @@ import androidx.compose.ui.graphics.Color
 import com.example.traptales.assets.Biome
 
 /**
- * 10 visually cohesive, flat-minimalist worlds × 10 stages each = 100 unique playable levels:
- * - W1  (1–10):  Wrong Decisions
- * - W2  (11–20): Environmental Deception
- * - W3  (21–30): Decision Maze
- * - W4  (31–40): Time and Motion
- * - W5  (41–50): Psychological Traps
- * - W6  (51–60): Multi-Stage Traps
- * - W7  (61–70): Complex Routes
- * - W8  (71–80): Extreme Difficulty
- * - W9  (81–90): Special Challenges
- * - W10 (91–100): Impossible Challenge
+ * 10 Pure Troll Rebirth worlds × 10 stages each = 100 unique deceptive levels:
+ * - W1  (1–10):  Fake Safety
+ * - W2  (11–20): Door Troll
+ * - W3  (21–30): Ground Troll
+ * - W4  (31–40): Jump Troll
+ * - W5  (41–50): Brain Troll
+ * - W6  (51–60): Psychological Troll
+ * - W7  (61–70): Multi Troll
+ * - W8  (71–80): Reality Break
+ * - W9  (81–90): Nightmare Troll
+ * - W10 (91–100): Ultimate Troll
  */
 data class WorldInfo(
   val id: Int,
@@ -30,9 +30,9 @@ object WorldCatalog {
   val worlds: List<WorldInfo> = listOf(
     WorldInfo(
       id = 1,
-      name = "WRONG DECISIONS",
+      name = "FAKE SAFETY",
       shortName = "W1",
-      tagline = "WRONG DECISIONS · 1–10",
+      tagline = "FAKE SAFETY · 1–10",
       biome = Biome.MEADOW,
       stageIds = (1..10).toList(),
       palette = LevelPalette(
@@ -50,9 +50,9 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 2,
-      name = "ENV DECEPTION",
+      name = "DOOR TROLL",
       shortName = "W2",
-      tagline = "ENVIRONMENTAL DECEPTION · 11–20",
+      tagline = "DOOR TROLL · 11–20",
       biome = Biome.RUINS,
       stageIds = (11..20).toList(),
       palette = LevelPalette(
@@ -70,9 +70,9 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 3,
-      name = "DECISION MAZE",
+      name = "GROUND TROLL",
       shortName = "W3",
-      tagline = "DECISION MAZE · 21–30",
+      tagline = "GROUND TROLL · 21–30",
       biome = Biome.RUINS,
       stageIds = (21..30).toList(),
       palette = LevelPalette(
@@ -90,9 +90,9 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 4,
-      name = "TIME & MOTION",
+      name = "JUMP TROLL",
       shortName = "W4",
-      tagline = "TIME AND MOTION · 31–40",
+      tagline = "JUMP TROLL · 31–40",
       biome = Biome.CITADEL,
       stageIds = (31..40).toList(),
       palette = LevelPalette(
@@ -110,9 +110,9 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 5,
-      name = "PSYCH TRAPS",
+      name = "BRAIN TROLL",
       shortName = "W5",
-      tagline = "PSYCHOLOGICAL TRAPS · 41–50",
+      tagline = "BRAIN TROLL · 41–50",
       biome = Biome.MEADOW,
       stageIds = (41..50).toList(),
       palette = LevelPalette(
@@ -130,9 +130,9 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 6,
-      name = "MULTI-STAGE",
+      name = "PSYCHOLOGICAL TROLL",
       shortName = "W6",
-      tagline = "MULTI-STAGE TRAPS · 51–60",
+      tagline = "PSYCHOLOGICAL TROLL · 51–60",
       biome = Biome.MEADOW,
       stageIds = (51..60).toList(),
       palette = LevelPalette(
@@ -150,9 +150,9 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 7,
-      name = "COMPLEX ROUTES",
+      name = "MULTI TROLL",
       shortName = "W7",
-      tagline = "COMPLEX ROUTES · 61–70",
+      tagline = "MULTI TROLL · 61–70",
       biome = Biome.RUINS,
       stageIds = (61..70).toList(),
       palette = LevelPalette(
@@ -170,9 +170,9 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 8,
-      name = "EXTREME",
+      name = "REALITY BREAK",
       shortName = "W8",
-      tagline = "EXTREME DIFFICULTY · 71–80",
+      tagline = "REALITY BREAK · 71–80",
       biome = Biome.CITADEL,
       stageIds = (71..80).toList(),
       palette = LevelPalette(
@@ -190,9 +190,9 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 9,
-      name = "SPECIAL",
+      name = "NIGHTMARE TROLL",
       shortName = "W9",
-      tagline = "SPECIAL CHALLENGES · 81–90",
+      tagline = "NIGHTMARE TROLL · 81–90",
       biome = Biome.RUINS,
       stageIds = (81..90).toList(),
       palette = LevelPalette(
@@ -210,9 +210,9 @@ object WorldCatalog {
     ),
     WorldInfo(
       id = 10,
-      name = "IMPOSSIBLE",
+      name = "ULTIMATE TROLL",
       shortName = "W10",
-      tagline = "IMPOSSIBLE CHALLENGE · 91–100",
+      tagline = "ULTIMATE TROLL · 91–100",
       biome = Biome.CITADEL,
       stageIds = (91..100).toList(),
       palette = LevelPalette(

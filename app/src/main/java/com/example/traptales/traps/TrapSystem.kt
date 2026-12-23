@@ -38,9 +38,9 @@ data class TrapEvents(
 }
 
 /**
- * Modular update and collision logic for all Trap Tales mechanics, including
- * decoy doors, reactive proximity platforms, ghost walls,
- * chained trap triggers, environmental twists, and checkpoint surprises.
+ * Modular update and collision logic for all Pure Troll Rebirth mechanics:
+ * jump-toggle platforms, jump-triggered traps, post-pass mutating floors,
+ * traitor decor props, approach-conditional doors, decoy swaps, and route mutations.
  */
 class TrapSystem {
   private val events = TrapEvents()
@@ -67,6 +67,12 @@ class TrapSystem {
     decor: List<DecorProp> = emptyList(),
     routeZones: List<RouteDecisionZone> = emptyList(),
     door: FinishDoor,
+    jumpToggle: List<JumpTogglePlatform> = emptyList(),
+    playerJumped: Boolean = false,
+    playerLanded: Boolean = false,
+    playerStillSec: Float = 0f,
+    levelSpawnX: Float = 2f,
+    levelSpawnY: Float = 8.05f,
   ): TrapEvents {
     events.reset()
     var killed = false
@@ -81,7 +87,7 @@ class TrapSystem {
     val popups = events.popups
     val bursts = events.burstAt
 
-    // 0. Multi-possibility route decision zones (dynamically arm/disarm traps based on player choice & checkpoint state!)
+    // 0. Multi-possibility route decision zones
     if (!player.dead && routeZones.isNotEmpty()) {
       var hasActivatedCheckpoint = false
       for (ci in checkpoints.indices) {
@@ -97,7 +103,6 @@ class TrapSystem {
         if (rz.onlyAfterCheckpoint && !hasActivatedCheckpoint) continue
         if (player.centerX !in rz.xMin..rz.xMax || player.centerY !in rz.yMin..rz.yMax) continue
 
-        // Skip if another choice in the same mutually-exclusive group already locked in
         val group = rz.mutuallyExclusiveGroup
         if (group != null) {
           var groupTaken = false
@@ -120,12 +125,41 @@ class TrapSystem {
         setRushersArmed(rushers, rz.disarmsRusherIds, false)
         setFallingArmed(falling, rz.armsFallingIds, true)
         setFallingArmed(falling, rz.disarmsFallingIds, false)
+        setGatesOpen(gates, rz.opensGateIds, true)
+        setGatesOpen(gates, rz.closesGateIds, false)
+        solidifyReactive(reactive, rz.solidifiesReactiveIds)
         if (rz.revealsDoor && door.hiddenUntilDecoyId != null) {
           door.hiddenUntilDecoyId = null
+        }
+        if (rz.unlocksDoor) door.unlocked = true
+        if (rz.locksDoor) door.unlocked = false
+        if (rz.movesDoorToX != null && rz.movesDoorToY != null) {
+          door.x = rz.movesDoorToX
+          door.y = rz.movesDoorToY
+          bursts.add(Pair(door.x + 0.5f, door.y + 0.5f))
+        }
+        if (rz.triggersEnvTwist != EnvTwist.NONE) {
+          newTwist = rz.triggersEnvTwist
+          newTwistDuration = rz.twistDuration
         }
         if (rz.popupText.isNotBlank()) {
           popups.add(Triple(player.centerX, player.y - 0.55f, rz.popupText))
         }
+      }
+    }
+
+    // 0b. Jump-toggle platforms (flip solid/phantom whenever hero jumps or lands)
+    if (!player.dead && (playerJumped || playerLanded) && jumpToggle.isNotEmpty()) {
+      var anyFlipped = false
+      for (i in jumpToggle.indices) {
+        val jt = jumpToggle[i]
+        if ((playerJumped && jt.toggleOnJump) || (playerLanded && jt.toggleOnLand)) {
+          jt.solid = !jt.solid
+          anyFlipped = true
+        }
+      }
+      if (anyFlipped) {
+        sfx.add(SfxType.SWITCH)
       }
     }
 
@@ -153,12 +187,12 @@ class TrapSystem {
       }
     }
 
-    // 2. Proximity-reactive platforms
+    // 2. Proximity / jump / post-pass reactive platforms
     for (rp in reactive) {
       val prevX = rp.x
       val prevY = rp.y
       val distToPlayer = hypot(player.centerX - (rp.x + rp.width * 0.5f), player.centerY - (rp.y + 0.4f))
-      val standingOn = !player.dead && player.onGround &&
+      val standingOn = !player.dead && rp.solid && player.onGround &&
         player.right > rp.x + 0.04f && player.x < rp.x + rp.width - 0.04f &&
         abs(player.bottom - rp.y) < 0.16f
 
@@ -167,19 +201,32 @@ class TrapSystem {
           ReactiveBehavior.SHY_SLIDE -> distToPlayer < rp.triggerRadius
           ReactiveBehavior.ELEVATOR_TEASE -> standingOn
           ReactiveBehavior.SCARE_DIP -> standingOn
+          ReactiveBehavior.CRUMBLE_AFTER_PASS -> player.x > rp.x + rp.width + 0.15f
+          ReactiveBehavior.SLIDE_ON_JUMP -> playerJumped && distToPlayer < rp.triggerRadius
+          ReactiveBehavior.APPEAR_ON_FALL -> {
+            val xMatch = rp.triggerXMin == null || rp.triggerXMax == null ||
+              (player.centerX in rp.triggerXMin..rp.triggerXMax)
+            val yMatch = rp.triggerYMin == null || player.centerY >= rp.triggerYMin
+            if (rp.triggerXMin != null || rp.triggerYMin != null) xMatch && yMatch else distToPlayer < rp.triggerRadius
+          }
         }
         if (shouldTrigger) {
           rp.triggered = true
+          if (rp.behavior == ReactiveBehavior.APPEAR_ON_FALL) {
+            rp.solid = true
+            bursts.add(Pair(rp.x + rp.width * 0.5f, rp.y + 0.3f))
+          }
           rp.teaseTimer = if (rp.behavior == ReactiveBehavior.ELEVATOR_TEASE) 0.28f else 0f
-          sfx.add(if (rp.behavior == ReactiveBehavior.SHY_SLIDE) SfxType.DOOR_TROLL else SfxType.TRAP_POP)
-          popups.add(Triple(rp.x + rp.width * 0.5f, rp.y - 0.45f, rp.message))
+          sfx.add(if (rp.behavior == ReactiveBehavior.SHY_SLIDE || rp.behavior == ReactiveBehavior.SLIDE_ON_JUMP) SfxType.DOOR_TROLL else SfxType.TRAP_POP)
+          if (rp.message.isNotBlank()) {
+            popups.add(Triple(rp.x + rp.width * 0.5f, rp.y - 0.45f, rp.message))
+          }
           shake = max(shake, 0.20f)
         }
       }
 
       if (rp.triggered && !rp.settled) {
         if (rp.teaseTimer > 0f) {
-          // Brief playful dip before launching up!
           rp.teaseTimer -= dt
           rp.y = min(rp.startY + 0.45f, rp.y + 1.8f * dt)
         } else {
@@ -189,6 +236,7 @@ class TrapSystem {
             rp.x = rp.targetX
             rp.y = rp.targetY
             rp.settled = true
+            if (rp.vanishAfterSettle) rp.solid = false
           } else {
             rp.x += (rp.targetX - rp.x) / dist * step
             rp.y += (rp.targetY - rp.y) / dist * step
@@ -197,13 +245,13 @@ class TrapSystem {
       }
       rp.dx = rp.x - prevX
       rp.dy = rp.y - prevY
-      if (!player.dead && player.ridingPlatformId == rp.id) {
+      if (!player.dead && rp.solid && player.ridingPlatformId == rp.id) {
         player.x += rp.dx
         player.y += rp.dy
       }
     }
 
-    // 2b. Sliding Floor Traps (signature Die Again sudden gap!)
+    // 2b. Sliding Floor Traps
     for (sf in slidingFloors) {
       val prevX = sf.x
       val prevY = sf.y
@@ -219,19 +267,23 @@ class TrapSystem {
             }
             shake = max(shake, 0.28f)
           }
-        } else if (player.centerX in sf.triggerXMin..sf.triggerXMax &&
-          player.centerY in sf.triggerYMin..sf.triggerYMax
-        ) {
-          if (sf.activationDelay > 0f) {
-            sf.pendingDelay = true
-            sf.delayTimer = sf.activationDelay
-          } else {
-            sf.triggered = true
-            sfx.add(SfxType.TRAP_POP)
-            if (sf.message.isNotBlank()) {
-              popups.add(Triple(sf.x + sf.width * 0.5f, sf.y - 0.5f, sf.message))
+        } else {
+          val inZone = player.centerX in sf.triggerXMin..sf.triggerXMax &&
+            player.centerY in sf.triggerYMin..sf.triggerYMax
+          val passCondition = sf.triggerAfterPassX == null || player.x >= sf.triggerAfterPassX
+          val jumpCondition = !sf.triggerOnJump || playerJumped
+          if (inZone && passCondition && jumpCondition) {
+            if (sf.activationDelay > 0f) {
+              sf.pendingDelay = true
+              sf.delayTimer = sf.activationDelay
+            } else {
+              sf.triggered = true
+              sfx.add(SfxType.TRAP_POP)
+              if (sf.message.isNotBlank()) {
+                popups.add(Triple(sf.x + sf.width * 0.5f, sf.y - 0.5f, sf.message))
+              }
+              shake = max(shake, 0.28f)
             }
-            shake = max(shake, 0.28f)
           }
         }
       }
@@ -266,12 +318,12 @@ class TrapSystem {
       }
     }
 
-    // 2c. Rushing Spike-Block Ambushes!
+    // 2c. Rushing Spike-Block Ambushes
     for (rh in rushers) {
       if (rh.armed && !rh.triggered && rh.triggeredBySwitchId == null && !player.dead) {
-        if (player.centerX in rh.triggerXMin..rh.triggerXMax &&
+        val inZone = player.centerX in rh.triggerXMin..rh.triggerXMax &&
           player.centerY in rh.triggerYMin..rh.triggerYMax
-        ) {
+        if (inZone && (!rh.triggerOnJump || playerJumped)) {
           rh.triggered = true
           rh.warnTimer = rh.warnDelay
           sfx.add(SfxType.TRAP_POP)
@@ -338,7 +390,7 @@ class TrapSystem {
       }
     }
 
-    // 4. Fake safe platforms (classic instant troll collapse)
+    // 4. Fake safe platforms
     for (fp in fakeSafe) {
       if (fp.solid) {
         val standingOn = !player.dead && player.onGround &&
@@ -367,7 +419,7 @@ class TrapSystem {
       }
     }
 
-    // 5. Ghost walls (fake solid walls hiding secret passages!)
+    // 5. Ghost walls
     if (!player.dead) {
       for (gw in ghostWalls) {
         if (!gw.discovered) {
@@ -385,13 +437,91 @@ class TrapSystem {
       }
     }
 
-    // 6. Flipping misleading signposts
-    if (!player.dead) {
-      for (d in decor) {
-        if (d.flipsOnApproach && !d.flipped && hypot(player.centerX - (d.x + 0.5f), player.centerY - (d.y + 0.5f)) < 2.2f) {
-          d.flipped = true
-          sfx.add(SfxType.DOOR_TROLL)
-          popups.add(Triple(d.x + 0.5f, d.y - 0.45f, "NO, UP!"))
+    // 6. Interactive & Traitor DecorProps (signs & bushes that betray you!)
+    for (d in decor) {
+      val dist = hypot(player.centerX - (d.currentX + 0.5f), player.centerY - (d.currentY + 0.5f))
+      when (d.behavior) {
+        DecorBehavior.STATIC -> Unit
+        DecorBehavior.FLIP_SIGN -> {
+          if (!player.dead && !d.flipped && dist < 2.2f) {
+            d.flipped = true
+            d.triggered = true
+            sfx.add(SfxType.DOOR_TROLL)
+            popups.add(Triple(d.currentX + 0.5f, d.currentY - 0.45f, d.popupText.ifBlank { "NO, UP!" }))
+          }
+        }
+        DecorBehavior.SIGN_FALL_DOWN -> {
+          if (!player.dead && !d.triggered && dist < 2.0f) {
+            d.triggered = true
+            sfx.add(SfxType.CRUMBLE)
+            popups.add(Triple(d.currentX + 0.5f, d.currentY - 0.45f, d.popupText.ifBlank { "LIAR!" }))
+          }
+          if (d.triggered && d.anim < 1f) {
+            d.anim = min(1f, d.anim + dt * 4.5f)
+            d.currentY = d.y + d.anim * 0.45f
+          }
+        }
+        DecorBehavior.BUSH_BOUNCE -> {
+          if (!player.dead && player.vy >= -1f) {
+            val hitBush = rectsOverlap(
+              player.x + 0.05f, player.y + 0.1f, player.right - 0.05f, player.bottom + 0.05f,
+              d.currentX + 0.08f, d.currentY + 0.25f, d.currentX + 0.92f, d.currentY + 1.0f,
+            )
+            if (hitBush) {
+              d.triggered = true
+              d.anim = 0.35f
+              player.vy = -20.5f
+              player.onGround = false
+              player.coyoteTimer = 0f
+              player.springAirborne = true
+              player.squashX = 0.72f
+              player.squashY = 1.32f
+              sfx.add(SfxType.SPRING)
+              bursts.add(Pair(d.currentX + 0.5f, d.currentY + 0.5f))
+              popups.add(Triple(d.currentX + 0.5f, d.currentY - 0.5f, d.popupText.ifBlank { "BUSH SPRING?!" }))
+            }
+          }
+          if (d.anim > 0f) d.anim = max(0f, d.anim - dt)
+        }
+        DecorBehavior.BUSH_RUN_AWAY -> {
+          if (!player.dead && !d.triggered && dist < 2.3f) {
+            d.triggered = true
+            sfx.add(SfxType.DOOR_TROLL)
+            popups.add(Triple(d.currentX + 0.5f, d.currentY - 0.45f, d.popupText.ifBlank { "EXCUSE ME!" }))
+            d.revealsSwitchId?.let { swId ->
+              for (sw in switches) {
+                if (sw.id == swId) sw.revealed = true
+              }
+            }
+            setHiddenSpikesArmed(hiddenSpikes, d.armsHiddenSpikeIds, true)
+          }
+          if (d.triggered && d.anim < 1f) {
+            d.anim = min(1f, d.anim + dt * 3.4f)
+            d.currentX = d.x + d.runOffsetX * d.anim
+          }
+        }
+        DecorBehavior.BUSH_AMBUSH -> {
+          if (!player.dead && !d.triggered && dist < 2.6f) {
+            d.triggered = true
+            d.deadly = true
+            sfx.add(SfxType.TRAP_POP)
+            popups.add(Triple(d.currentX + 0.5f, d.currentY - 0.45f, d.popupText.ifBlank { "ANGRY BUSH!" }))
+          }
+          if (d.triggered && d.anim < 1f) {
+            d.anim = min(1f, d.anim + dt * 3.2f)
+            d.currentX = d.x + d.runOffsetX * d.anim
+            if (d.anim >= 1f) d.deadly = false
+          }
+          if (!player.dead && d.deadly) {
+            val hit = rectsOverlap(
+              player.x + 0.12f, player.y + 0.12f, player.right - 0.12f, player.bottom - 0.08f,
+              d.currentX + 0.12f, d.currentY + 0.25f, d.currentX + 0.88f, d.currentY + 0.96f,
+            )
+            if (hit) {
+              killed = true
+              reason = "ATTACKED BY A BUSH!"
+            }
+          }
         }
       }
     }
@@ -411,7 +541,8 @@ class TrapSystem {
         } else {
           val inZone = player.centerX in hs.triggerXMin..hs.triggerXMax &&
             player.centerY in hs.triggerYMin..hs.triggerYMax
-          if (inZone) {
+          val triggerCond = (!hs.triggerOnJump || playerJumped) && (!hs.triggerOnFall || player.vy > 1.0f)
+          if (inZone && triggerCond) {
             if (hs.activationDelay > 0f) {
               hs.pendingDelay = true
               hs.delayTimer = hs.activationDelay
@@ -469,15 +600,15 @@ class TrapSystem {
       }
     }
 
-    // 9. Falling blocks (including chained / stepping-stone / harmless confetti pranks!)
+    // 9. Falling blocks
     for (fb in falling) {
       when (fb.state) {
         FallingState.IDLE -> {
-          if (fb.armed && !fb.triggeredByExternal && !player.dead &&
+          val inZone = fb.armed && !fb.triggeredByExternal && !player.dead &&
             player.centerX in fb.triggerXMin..fb.triggerXMax &&
             player.centerY <= fb.triggerYMax &&
             player.centerY >= fb.startY - 0.5f
-          ) {
+          if (inZone && (!fb.triggerOnJump || playerJumped)) {
             fb.state = FallingState.WARNING
             fb.timer = fb.warnDelay
             sfx.add(SfxType.TRAP_POP)
@@ -541,7 +672,7 @@ class TrapSystem {
       }
     }
 
-    // 11. Switches (visible & hidden!) with chained trap interactions!
+    // 11. Switches (including traitor/bait switches!)
     for (sw in switches) {
       if (!sw.revealed && !player.dead && hypot(player.centerX - (sw.x + 0.5f), player.centerY - (sw.y + 0.5f)) < 2.2f) {
         sw.revealed = true
@@ -560,6 +691,8 @@ class TrapSystem {
               if (g.id == sw.targetGateId) g.open = true
             }
           }
+          setGatesOpen(gates, sw.closesGateIds, false)
+          solidifyReactive(reactive, sw.solidifiesReactiveIds)
           sw.triggersFallingId?.let { fId ->
             for (fb in falling) {
               if (fb.id == fId && fb.state == FallingState.IDLE) {
@@ -570,7 +703,10 @@ class TrapSystem {
           }
           sw.triggersReactiveId?.let { rId ->
             for (rp in reactive) {
-              if (rp.id == rId) rp.triggered = true
+              if (rp.id == rId) {
+                rp.triggered = true
+                rp.solid = true
+              }
             }
           }
           for (rh in rushers) {
@@ -581,15 +717,30 @@ class TrapSystem {
             }
           }
           setSlidingFloorsArmed(slidingFloors, sw.disarmsSlidingFloorIds, false)
+          setSlidingFloorsArmed(slidingFloors, sw.armsSlidingFloorIds, true)
           setHiddenSpikesArmed(hiddenSpikes, sw.disarmsHiddenSpikeIds, false)
+          setHiddenSpikesArmed(hiddenSpikes, sw.armsHiddenSpikeIds, true)
           setRushersArmed(rushers, sw.disarmsRusherIds, false)
           if (sw.revealsHiddenDoor && door.hiddenUntilDecoyId != null) {
             door.hiddenUntilDecoyId = null
             popups.add(Triple(door.x + 0.5f, door.y - 0.55f, "REAL EXIT!"))
           }
+          if (sw.locksDoor) {
+            door.unlocked = false
+            popups.add(Triple(door.x + 0.5f, door.y - 0.55f, "DOOR LOCKED!"))
+          }
           if (door.requiredSwitchId == sw.id) {
             door.unlocked = true
             popups.add(Triple(door.x + 0.5f, door.y - 0.55f, "REAL OPEN!"))
+          }
+          if (sw.movesDoorToX != null && sw.movesDoorToY != null) {
+            door.x = sw.movesDoorToX
+            door.y = sw.movesDoorToY
+            bursts.add(Pair(door.x + 0.5f, door.y + 0.5f))
+          }
+          if (sw.triggersEnvTwist != EnvTwist.NONE) {
+            newTwist = sw.triggersEnvTwist
+            newTwistDuration = sw.twistDuration
           }
           sfx.add(SfxType.SWITCH)
           popups.add(Triple(sw.x + 0.5f, sw.y - 0.35f, sw.revealsPopup))
@@ -601,10 +752,12 @@ class TrapSystem {
     for (gate in gates) {
       if (gate.open && gate.openProgress < 1f) {
         gate.openProgress = min(1f, gate.openProgress + dt * 3.8f)
+      } else if (!gate.open && gate.openProgress > 0f) {
+        gate.openProgress = max(0f, gate.openProgress - dt * 4.2f)
       }
     }
 
-    // 12. Checkpoints (sliding, fake-spring prank, or cheeky real save!)
+    // 12. Checkpoints
     for (cp in checkpoints) {
       if (cp.trollKind == CheckpointTroll.SLIDE_AWAY && cp.trollTriggered && !cp.activated && cp.slideProgress < 1f) {
         cp.slideProgress = min(1f, cp.slideProgress + dt * 4.5f)
@@ -646,6 +799,34 @@ class TrapSystem {
                 shake = max(shake, 0.30f)
               }
             }
+            CheckpointTroll.TELEPORT_SPAWN -> {
+              if (!cp.trollTriggered) {
+                cp.trollTriggered = true
+                bursts.add(Pair(player.centerX, player.centerY))
+                player.x = levelSpawnX
+                player.y = levelSpawnY
+                player.vx = 0f
+                player.vy = 0f
+                sfx.add(SfxType.DOOR_TROLL)
+                popups.add(Triple(cp.x + 0.5f, cp.y - 0.45f, "WRONG SAVE!"))
+              }
+            }
+            CheckpointTroll.FAKE_CLEAR -> {
+              cp.activated = true
+              cp.trollTriggered = true
+              player.respawnX = cp.x + 0.14f
+              player.respawnY = cp.y + 0.08f
+              checkpointGot = true
+              setSlidingFloorsArmed(slidingFloors, cp.armsSlidingFloorIds, true)
+              setHiddenSpikesArmed(hiddenSpikes, cp.armsHiddenSpikeIds, true)
+              if (cp.movesDoorToX != null && cp.movesDoorToY != null) {
+                door.x = cp.movesDoorToX
+                door.y = cp.movesDoorToY
+              }
+              sfx.add(SfxType.DOOR_TROLL)
+              bursts.add(Pair(cp.x + 0.5f, cp.y + 0.2f))
+              popups.add(Triple(cp.x + 0.5f, cp.y - 0.5f, "STAGE CLEAR?! JK!"))
+            }
             CheckpointTroll.JOKE_SAVE -> {
               cp.activated = true
               player.respawnX = cp.x + 0.14f
@@ -667,7 +848,7 @@ class TrapSystem {
       }
     }
 
-    // 14. Decoy Exit Doors!
+    // 14. Decoy Exit Doors
     for (dd in decoyDoors) {
       if (dd.vanished) continue
       if (!dd.triggered && !player.dead) {
@@ -701,6 +882,26 @@ class TrapSystem {
               player.squashY = 1.32f
               popups.add(Triple(dd.x + 0.5f, dd.y - 0.55f, "WHEEE!"))
               bursts.add(Pair(dd.x + 0.5f, dd.y + 0.5f))
+            }
+            DecoyDoorBehavior.SWAP_WITH_REAL -> {
+              val oldDx = door.x
+              val oldDy = door.y
+              door.x = dd.x
+              door.y = dd.y
+              dd.x = oldDx
+              dd.y = oldDy
+              dd.vanished = true
+              if (door.hiddenUntilDecoyId == dd.id) door.hiddenUntilDecoyId = null
+              bursts.add(Pair(door.x + 0.5f, door.y + 0.5f))
+              popups.add(Triple(door.x + 0.5f, door.y - 0.6f, "SWITCHEROO!"))
+            }
+            DecoyDoorBehavior.TWIST_REVERSE -> {
+              dd.vanished = true
+              newTwist = EnvTwist.REVERSE_CONTROLS
+              newTwistDuration = 2.8f
+              bursts.add(Pair(dd.x + 0.5f, dd.y + 0.5f))
+              popups.add(Triple(dd.x + 0.5f, dd.y - 0.55f, "BRAIN FLIPPED!"))
+              if (door.hiddenUntilDecoyId == dd.id) door.hiddenUntilDecoyId = null
             }
           }
         }
@@ -762,12 +963,44 @@ class TrapSystem {
       }
     }
 
-    // 16. Real Finish Door (1- or 2-stage horizontal/vertical troll hop, hidden until decoy popped!)
+    // 16. Real Finish Door (approach conditions, decoy swaps, 1- or 2-stage hops!)
+    if (door.lockCooldown > 0f) {
+      door.lockCooldown = max(0f, door.lockCooldown - dt)
+    }
+
     if (!player.dead && door.unlocked && door.hiddenUntilDecoyId == null) {
+      val distToDoor = abs(player.centerX - (door.x + 0.5f))
+
+      // Optional shell-game swap with decoy on approach
+      val swapDecoyId = door.swapsWithDecoyOnApproachId
+      if (swapDecoyId != null && !door.swapsDone && distToDoor < 2.2f && abs(player.centerY - (door.y + 0.5f)) < 2.2f) {
+        val targetDecoy = decoyDoors.firstOrNull { it.id == swapDecoyId }
+        if (targetDecoy != null) {
+          door.swapsDone = true
+          val oldX = door.x
+          val oldY = door.y
+          door.x = targetDecoy.x
+          door.y = targetDecoy.y
+          targetDecoy.x = oldX
+          targetDecoy.y = oldY
+          sfx.add(SfxType.DOOR_TROLL)
+          bursts.add(Pair(door.x + 0.5f, door.y + 0.5f))
+          popups.add(Triple(door.x + 0.5f, door.y - 0.6f, "SWAP!"))
+        }
+      }
+
+      // NO_JUMP_NEARBY rule: jumping near the door locks it briefly!
+      if (door.approachRule == DoorApproachRule.NO_JUMP_NEARBY && playerJumped &&
+        distToDoor < 3.2f && abs(player.centerY - (door.y + 0.5f)) < 3.0f
+      ) {
+        door.lockCooldown = 0.75f
+        sfx.add(SfxType.DOOR_TROLL)
+        popups.add(Triple(door.x + 0.5f, door.y - 0.65f, "DON'T JUMP!"))
+      }
+
       val hasHop1 = door.trollHopOffsetX != 0f || door.trollHopOffsetY != 0f
       val hasHop2 = door.secondHopOffsetX != 0f || door.secondHopOffsetY != 0f
       if (!door.trollHopDone && !door.trollHopping) {
-        val distToDoor = abs(player.centerX - (door.x + 0.5f))
         if (distToDoor < 2.2f && abs(player.centerY - (door.y + 0.5f)) < 2.5f) {
           if (door.hopStage == 0 && hasHop1) {
             door.trollHopping = true
@@ -818,10 +1051,68 @@ class TrapSystem {
           player.x, player.y, player.right, player.bottom,
           door.x + 0.12f, door.y + 0.1f, door.x + 0.88f, door.y + 1.0f,
         )
-        if (hitDoor) {
-          cleared = true
-          sfx.add(SfxType.LEVEL_CLEAR)
-          bursts.add(Pair(door.x + 0.5f, door.y + 0.5f))
+        if (hitDoor && door.lockCooldown <= 0f) {
+          val canEnter = when (door.approachRule) {
+            DoorApproachRule.ANY -> true
+            DoorApproachRule.NO_JUMP_NEARBY -> true
+            DoorApproachRule.FROM_RIGHT -> {
+              if (player.centerX > door.x + 0.55f || player.vx < -0.35f) {
+                true
+              } else {
+                door.lockCooldown = 0.45f
+                sfx.add(SfxType.DOOR_TROLL)
+                popups.add(Triple(door.x + 0.5f, door.y - 0.65f, "BACK SIDE ONLY!"))
+                false
+              }
+            }
+            DoorApproachRule.FROM_LEFT -> {
+              if (player.centerX < door.x + 0.45f || player.vx > 0.35f) {
+                true
+              } else {
+                door.lockCooldown = 0.45f
+                sfx.add(SfxType.DOOR_TROLL)
+                popups.add(Triple(door.x + 0.5f, door.y - 0.65f, "LEFT SIDE ONLY!"))
+                false
+              }
+            }
+            DoorApproachRule.FROM_ABOVE -> {
+              if (player.vy > 0.6f && player.bottom <= door.y + 0.72f) {
+                true
+              } else {
+                door.lockCooldown = 0.40f
+                sfx.add(SfxType.DOOR_TROLL)
+                popups.add(Triple(door.x + 0.5f, door.y - 0.65f, "DROP IN ABOVE!"))
+                false
+              }
+            }
+            DoorApproachRule.WAIT_STILL -> {
+              if (abs(player.vx) < 0.25f && playerStillSec >= door.waitRequiredSec) {
+                true
+              } else {
+                door.lockCooldown = 0.35f
+                sfx.add(SfxType.DOOR_TROLL)
+                popups.add(Triple(door.x + 0.5f, door.y - 0.65f, "STAND STILL!"))
+                false
+              }
+            }
+            DoorApproachRule.AFTER_FAKE_LOCK -> {
+              if (door.fakeLockTripped) {
+                true
+              } else {
+                door.fakeLockTripped = true
+                door.lockCooldown = 0.60f
+                shake = max(shake, 0.25f)
+                sfx.add(SfxType.DOOR_TROLL)
+                popups.add(Triple(door.x + 0.5f, door.y - 0.65f, "LOCKED?! JK!"))
+                false
+              }
+            }
+          }
+          if (canEnter) {
+            cleared = true
+            sfx.add(SfxType.LEVEL_CLEAR)
+            bursts.add(Pair(door.x + 0.5f, door.y + 0.5f))
+          }
         }
       }
     }
@@ -866,6 +1157,26 @@ class TrapSystem {
     for (i in list.indices) {
       val item = list[i]
       if (ids.contains(item.id)) item.armed = armed
+    }
+  }
+
+  private fun setGatesOpen(list: List<GateBarrier>, ids: List<Int>, open: Boolean) {
+    if (ids.isEmpty()) return
+    for (i in list.indices) {
+      val g = list[i]
+      if (ids.contains(g.id)) g.open = open
+    }
+  }
+
+  private fun solidifyReactive(list: List<ReactivePlatform>, ids: List<Int>) {
+    if (ids.isEmpty()) return
+    for (i in list.indices) {
+      val rp = list[i]
+      if (ids.contains(rp.id)) {
+        rp.solid = true
+        rp.triggered = true
+        rp.settled = true
+      }
     }
   }
 

@@ -115,6 +115,9 @@ class TrapTalesEngine(
     private set
   private var baitTwist: EnvTwist = EnvTwist.NONE
   private var baitTwistTimer: Float = 0f
+  private var prevFrameJumped: Boolean = false
+  private var prevFrameLanded: Boolean = false
+  private var playerStillSec: Float = 0f
 
   // Dynamic FX
   val particles = mutableListOf<ParticleFx>()
@@ -276,6 +279,9 @@ class TrapTalesEngine(
     }
     clearTwists()
     player.resetTo(level.spawnX, level.spawnY)
+    prevFrameJumped = false
+    prevFrameLanded = false
+    playerStillSec = 0f
     particles.clear()
     popups.clear()
     cameraX = 0f
@@ -448,11 +454,18 @@ class TrapTalesEngine(
         frameSolids.add(acquireDynamicSolid(fp.x, fp.y, fp.x + fp.width, fp.y + 1f))
       }
     }
+    for (jt in level.jumpToggle) {
+      if (jt.solid) {
+        frameSolids.add(acquireDynamicSolid(jt.x, jt.y, jt.x + jt.width, jt.y + 0.62f, jt.id))
+      }
+    }
     for (mp in level.moving) {
       frameSolids.add(acquireDynamicSolid(mp.x, mp.y, mp.x + mp.width, mp.y + 0.55f, mp.id))
     }
     for (rp in level.reactive) {
-      frameSolids.add(acquireDynamicSolid(rp.x, rp.y, rp.x + rp.width, rp.y + 0.55f, rp.id))
+      if (rp.solid) {
+        frameSolids.add(acquireDynamicSolid(rp.x, rp.y, rp.x + rp.width, rp.y + 0.55f, rp.id))
+      }
     }
     for (sf in level.slidingFloors) {
       if (!sf.vanishWhenDone || !sf.done) {
@@ -474,6 +487,12 @@ class TrapTalesEngine(
       if (fb.state == FallingState.LANDED && !fb.confettiOnly) {
         frameSolids.add(acquireDynamicSolid(fb.startX, fb.y, fb.startX + fb.width, fb.y + fb.height))
       }
+    }
+
+    if (!player.dead && !input.left && !input.right && !input.jumpHeld && player.onGround && kotlin.math.abs(player.vx) < 0.2f) {
+      playerStillSec += dt
+    } else {
+      playerStillSec = 0f
     }
 
     // Update traps FIRST so moving/reactive platforms push player accurately
@@ -499,6 +518,12 @@ class TrapTalesEngine(
       decor = level.decor,
       routeZones = level.routeZones,
       door = level.door,
+      jumpToggle = level.jumpToggle,
+      playerJumped = prevFrameJumped,
+      playerLanded = prevFrameLanded,
+      playerStillSec = playerStillSec,
+      levelSpawnX = level.spawnX,
+      levelSpawnY = level.spawnY,
     )
 
     if (trapEvents.triggeredEnvTwist != EnvTwist.NONE) {
@@ -516,10 +541,17 @@ class TrapTalesEngine(
     } else {
       baseInput
     }
-    val gravityMult = if (activeTwist == EnvTwist.LOW_GRAVITY) 0.56f else 1f
+    val gravityMult = when (activeTwist) {
+      EnvTwist.LOW_GRAVITY -> 0.56f
+      EnvTwist.HIGH_GRAVITY -> 1.72f
+      else -> 1f
+    }
     val frictionMult = if (activeTwist == EnvTwist.LOW_FRICTION) 0.16f else 1f
+    val speedMult = if (activeTwist == EnvTwist.SUPER_SPEED) 1.65f else 1f
 
-    val moveResult = playerController.update(player, effectiveInput, frameSolids, dt, gravityMult, frictionMult)
+    val moveResult = playerController.update(player, effectiveInput, frameSolids, dt, gravityMult, frictionMult, speedMult)
+    prevFrameJumped = moveResult.jumped
+    prevFrameLanded = moveResult.landed
 
     // Keep player inside horizontal world bounds
     player.x = player.x.coerceIn(0f, (level.widthTiles - player.width).coerceAtLeast(0f))

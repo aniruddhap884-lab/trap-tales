@@ -11,6 +11,7 @@ import com.example.traptales.traps.FinishDoor
 import com.example.traptales.traps.GateBarrier
 import com.example.traptales.traps.GhostWall
 import com.example.traptales.traps.HiddenSpikeTrap
+import com.example.traptales.traps.JumpTogglePlatform
 import com.example.traptales.traps.MovingPlatform
 import com.example.traptales.traps.ReactivePlatform
 import com.example.traptales.traps.RouteDecisionZone
@@ -63,6 +64,7 @@ internal fun chamberLevel(
   hiddenSpikes: List<HiddenSpikeTrap> = emptyList(),
   disappearing: List<DisappearingPlatform> = emptyList(),
   fakeSafe: List<FakeSafePlatform> = emptyList(),
+  jumpToggle: List<JumpTogglePlatform> = emptyList(),
   moving: List<MovingPlatform> = emptyList(),
   reactive: List<ReactivePlatform> = emptyList(),
   slidingFloors: List<SlidingFloorTrap> = emptyList(),
@@ -97,6 +99,7 @@ internal fun chamberLevel(
     hiddenSpikes = hiddenSpikes,
     disappearing = disappearing,
     fakeSafe = fakeSafe,
+    jumpToggle = jumpToggle,
     moving = moving,
     reactive = reactive,
     slidingFloors = slidingFloors,

@@ -25,9 +25,12 @@ import com.example.traptales.ScreenPhase
 import com.example.traptales.TrapTalesEngine
 import com.example.traptales.levels.LevelPalette
 import com.example.traptales.player.PlayerAnim
+import com.example.traptales.traps.DecorBehavior
+import com.example.traptales.traps.DecorKind
 import com.example.traptales.traps.EnvTwist
 import com.example.traptales.traps.FallingState
 import com.example.traptales.ui.MinimalArt.drawCheckpoint
+import com.example.traptales.ui.MinimalArt.drawDecorProp
 import com.example.traptales.ui.MinimalArt.drawDoor
 import com.example.traptales.ui.MinimalArt.drawHazardBlock
 import com.example.traptales.ui.MinimalArt.drawHero
@@ -106,6 +109,8 @@ fun GameCanvas(
         EnvTwist.REVERSE_CONTROLS -> drawRect(color = Color(0x22D92B48), size = Size(roomW, roomH))
         EnvTwist.LOW_GRAVITY -> drawRect(color = Color(0x1F43C6DB), size = Size(roomW, roomH))
         EnvTwist.LOW_FRICTION -> drawRect(color = Color(0x24A8EBFF), size = Size(roomW, roomH))
+        EnvTwist.HIGH_GRAVITY -> drawRect(color = Color(0x224B2C5E), size = Size(roomW, roomH))
+        EnvTwist.SUPER_SPEED -> drawRect(color = Color(0x22FFD43B), size = Size(roomW, roomH))
         EnvTwist.NONE -> Unit
       }
 
@@ -176,6 +181,23 @@ fun GameCanvas(
           }
         }
 
+        // Jump-toggle platforms (solid slab when active, crisp outlined outline when phantom)
+        for (jt in engine.level.jumpToggle) {
+          if (jt.solid) {
+            drawFlatSlab(
+              jt.x * tilePx, jt.y * tilePx, jt.width * tilePx, tilePx * 0.60f,
+              palette.blockFill, palette.accentColor, tilePx,
+            )
+          } else {
+            drawRect(
+              color = palette.blockFill.copy(alpha = 0.20f),
+              topLeft = Offset(jt.x * tilePx, jt.y * tilePx),
+              size = Size(jt.width * tilePx, tilePx * 0.56f),
+              style = Stroke(width = 2.5f),
+            )
+          }
+        }
+
         // Moving flat platforms with crisp hairline rail
         for (mp in engine.level.moving) {
           val rStart = Offset((mp.startX + mp.width * 0.5f) * tilePx, (mp.startY + 0.27f) * tilePx)
@@ -189,8 +211,9 @@ fun GameCanvas(
           )
         }
 
-        // Reactive proximity platforms
+        // Reactive proximity / jump / post-pass platforms
         for (rp in engine.level.reactive) {
+          if (!rp.solid) continue
           val wiggle = if (rp.teaseTimer > 0f) sin(engine.elapsedTime * 52f) * 3f else 0f
           drawFlatSlab(
             rp.x * tilePx + wiggle, rp.y * tilePx, rp.width * tilePx, tilePx * 0.54f,
@@ -252,6 +275,31 @@ fun GameCanvas(
         // Springs
         for (sp in engine.level.springs) {
           drawSpring(sp.x * tilePx, sp.y * tilePx, tilePx, tilePx, sp.animTimer > 0f, palette.blockFill)
+        }
+
+        // Decorative props (signposts & bushes — some innocent, some traitors!)
+        for (d in engine.level.decor) {
+          val arrowDir = when (d.kind) {
+            DecorKind.SIGN_RIGHT -> 0
+            DecorKind.SIGN_LEFT -> 1
+            DecorKind.SIGN_UP -> 2
+            DecorKind.SIGN_WAIT -> 3
+            DecorKind.SIGN_SKULL -> 4
+            DecorKind.BUSH -> 0
+          }
+          drawDecorProp(
+            x = d.currentX * tilePx,
+            y = d.currentY * tilePx,
+            w = tilePx,
+            h = tilePx,
+            isBush = d.kind == DecorKind.BUSH,
+            arrowDir = arrowDir,
+            flipped = d.flipped,
+            angry = d.behavior == DecorBehavior.BUSH_AMBUSH && d.triggered,
+            inkColor = palette.blockFill,
+            accentColor = palette.accentColor,
+            dangerColor = palette.hazardColor,
+          )
         }
 
         // Checkpoints

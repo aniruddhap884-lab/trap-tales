@@ -18,6 +18,8 @@ data class HiddenSpikeTrap(
   val triggerYMax: Float = y + 1.5f,
   val inverted: Boolean = false,
   val activationDelay: Float = 0f,
+  val triggerOnJump: Boolean = false,
+  val triggerOnFall: Boolean = false,
   var armed: Boolean = true,
   var pendingDelay: Boolean = false,
   var delayTimer: Float = 0f,
@@ -51,6 +53,20 @@ data class FakeSafePlatform(
   var respawnTimer: Float = 0f,
 )
 
+/**
+ * Platforms that toggle between solid and phantom whenever the player jumps (or lands).
+ */
+data class JumpTogglePlatform(
+  val id: Int,
+  val x: Float,
+  val y: Float,
+  val width: Float = 2f,
+  val startSolid: Boolean = true,
+  val toggleOnJump: Boolean = true,
+  val toggleOnLand: Boolean = false,
+  var solid: Boolean = startSolid,
+)
+
 data class MovingPlatform(
   val id: Int,
   val startX: Float,
@@ -68,13 +84,16 @@ data class MovingPlatform(
 )
 
 enum class ReactiveBehavior {
-  SHY_SLIDE,       // Slides sideways once when player gets near, then settles safely
-  ELEVATOR_TEASE,  // Dips briefly on proximity, then zips up to a target height
-  SCARE_DIP,       // Drops slightly when stepped on to startle, then holds solid
+  SHY_SLIDE,         // Slides sideways once when player gets near, then settles safely
+  ELEVATOR_TEASE,    // Dips briefly on proximity, then zips up to a target height
+  SCARE_DIP,         // Drops slightly when stepped on to startle, then holds solid
+  CRUMBLE_AFTER_PASS,// Holds solid while crossing, then drops away AFTER player passes it!
+  SLIDE_ON_JUMP,     // Stays calm while walking, slides to target only when player jumps nearby
+  APPEAR_ON_FALL,    // Invisible/phantom until player approaches or falls into trigger zone, catching them!
 }
 
 /**
- * Platforms that react dynamically to player proximity or footsteps!
+ * Platforms that react dynamically to player proximity, jumps, footsteps, or post-pass mutations!
  */
 data class ReactivePlatform(
   val id: Int,
@@ -86,10 +105,16 @@ data class ReactivePlatform(
   val behavior: ReactiveBehavior,
   val triggerRadius: Float = 3.0f,
   val speed: Float = 6.5f,
+  val startSolid: Boolean = true,
+  val vanishAfterSettle: Boolean = false,
+  val triggerXMin: Float? = null,
+  val triggerXMax: Float? = null,
+  val triggerYMin: Float? = null,
   var x: Float = startX,
   var y: Float = startY,
   var dx: Float = 0f,
   var dy: Float = 0f,
+  var solid: Boolean = startSolid,
   var triggered: Boolean = false,
   var settled: Boolean = false,
   var teaseTimer: Float = 0f,
@@ -107,9 +132,10 @@ data class FallingBlockTrap(
   val triggerYMax: Float,
   val groundStopY: Float,
   val warnDelay: Float = 0.22f,
-  val triggeredByExternal: Boolean = false, // Can be chained by switch or bait coin!
-  val safeAfterLand: Boolean = true,         // Becomes a helpful stepping stone!
-  val confettiOnly: Boolean = false,         // Harmless scare prank behind the player
+  val triggeredByExternal: Boolean = false,
+  val triggerOnJump: Boolean = false,
+  val safeAfterLand: Boolean = true,
+  val confettiOnly: Boolean = false,
   var armed: Boolean = true,
   var y: Float = startY,
   var vy: Float = 0f,
@@ -130,14 +156,23 @@ data class SwitchPlate(
   val x: Float,
   val y: Float,
   val targetGateId: Int = -1,
-  val triggersFallingId: Int? = null,  // Chained interaction!
-  val triggersReactiveId: Int? = null, // Chained interaction!
+  val closesGateIds: List<Int> = emptyList(),
+  val triggersFallingId: Int? = null,
+  val triggersReactiveId: Int? = null,
+  val solidifiesReactiveIds: List<Int> = emptyList(),
   val revealsHiddenDoor: Boolean = false,
+  val locksDoor: Boolean = false,
   val disarmsSlidingFloorIds: List<Int> = emptyList(),
+  val armsSlidingFloorIds: List<Int> = emptyList(),
   val disarmsHiddenSpikeIds: List<Int> = emptyList(),
+  val armsHiddenSpikeIds: List<Int> = emptyList(),
   val disarmsRusherIds: List<Int> = emptyList(),
+  val triggersEnvTwist: EnvTwist = EnvTwist.NONE,
+  val twistDuration: Float = 3.5f,
+  val movesDoorToX: Float? = null,
+  val movesDoorToY: Float? = null,
   val revealsPopup: String = "CLICK!",
-  val hidden: Boolean = false,         // Blends subtly until approached/discovered
+  val hidden: Boolean = false,
   var revealed: Boolean = !hidden,
   var pressed: Boolean = false,
 )
@@ -148,11 +183,11 @@ data class GateBarrier(
   val y: Float,
   val heightTiles: Int = 2,
   var open: Boolean = false,
-  var openProgress: Float = 0f,
+  var openProgress: Float = if (open) 1f else 0f,
 )
 
 /**
- * Fake solid stone wall hiding a secret route, coin, or hidden switch!
+ * Fake solid stone wall hiding a secret passage or switch.
  */
 data class GhostWall(
   val id: Int,
@@ -173,9 +208,11 @@ data class SpringPad(
 
 enum class CheckpointTroll {
   NORMAL,
-  SLIDE_AWAY,   // Slides sideways once ("EARN IT!") before saving
-  FAKE_SPRING,  // Actually bounces you into a secret upper shortcut ("JK!")
-  JOKE_SAVE,    // Genuinely saves with cheeky message
+  SLIDE_AWAY,     // Slides sideways once ("EARN IT!") before saving
+  FAKE_SPRING,    // Actually bounces you into a secret upper shortcut ("JK!")
+  JOKE_SAVE,      // Genuinely saves with cheeky message
+  TELEPORT_SPAWN, // Looks like a real checkpoint, warps back to start ("NOPE!")
+  FAKE_CLEAR,     // Saves + confetti prank ("YOU WIN?!") while arming/moving something!
 }
 
 data class CheckpointFlag(
@@ -186,11 +223,14 @@ data class CheckpointFlag(
   var y: Float = baseY,
   val trollKind: CheckpointTroll = CheckpointTroll.NORMAL,
   val slideOffsetX: Float = 2.0f,
+  val armsSlidingFloorIds: List<Int> = emptyList(),
+  val armsHiddenSpikeIds: List<Int> = emptyList(),
+  val movesDoorToX: Float? = null,
+  val movesDoorToY: Float? = null,
   var trollTriggered: Boolean = false,
   var slideProgress: Float = 0f,
   var activated: Boolean = false,
 ) {
-  // Convenience constructor for backwards compatibility with older callers
   constructor(id: Int, x: Float, y: Float) : this(
     id = id,
     baseX = x,
@@ -201,9 +241,11 @@ data class CheckpointFlag(
 }
 
 enum class DecoyDoorBehavior {
-  POOF_FAKE,   // Vanishes in confetti when approached ("FAKE!")
-  RUN_AWAY,    // Runs away sideways and laughs ("BYE!"), revealing a clue/switch
-  BOUNCE_UP,   // Launches hero up toward a secret ledge ("WHEEE!")
+  POOF_FAKE,       // Vanishes in confetti when approached ("FAKE!")
+  RUN_AWAY,        // Runs away sideways and laughs ("BYE!"), revealing a clue/switch
+  BOUNCE_UP,       // Launches hero up toward a secret ledge ("WHEEE!")
+  SWAP_WITH_REAL,  // Swaps position with the real FinishDoor ("SWITCHEROO!")
+  TWIST_REVERSE,   // Scrambles controls briefly when approached ("BRAIN FLIP!")
 }
 
 /**
@@ -225,6 +267,16 @@ data class DecoyDoor(
   var vanished: Boolean = false,
 )
 
+enum class DoorApproachRule {
+  ANY,
+  FROM_RIGHT,      // Only clears when approached from the right side ("BACK DOOR ONLY!")
+  FROM_LEFT,       // Only clears when approached from the left side
+  FROM_ABOVE,      // Only clears when dropping in from above ("DROP IN!")
+  NO_JUMP_NEARBY,  // Jumping near the door temporarily locks it ("STOP JUMPING!")
+  WAIT_STILL,      // Stand still near door for waitRequiredSec ("PATIENCE...")
+  AFTER_FAKE_LOCK, // Locks briefly on first touch ("LOCKED?!"), then opens ("JK!")
+}
+
 data class FinishDoor(
   val baseX: Float,
   val baseY: Float,
@@ -236,6 +288,9 @@ data class FinishDoor(
   val trollHopOffsetY: Float = 0f,
   val secondHopOffsetX: Float = 0f,
   val secondHopOffsetY: Float = 0f,
+  val approachRule: DoorApproachRule = DoorApproachRule.ANY,
+  val waitRequiredSec: Float = 0.7f,
+  val swapsWithDecoyOnApproachId: Int? = null,
   var hiddenUntilDecoyId: Int? = null,
   var trollHopDone: Boolean = false,
   var trollHopping: Boolean = false,
@@ -245,11 +300,14 @@ data class FinishDoor(
   var hopTargetX: Float = baseX,
   var hopTargetY: Float = baseY,
   var trollAnim: Float = 0f,
+  var waitTimer: Float = 0f,
+  var lockCooldown: Float = 0f,
+  var fakeLockTripped: Boolean = false,
+  var swapsDone: Boolean = false,
 )
 
 /**
- * Signature single-screen troll mechanic: floor tiles that suddenly slide apart
- * or retract sideways out from beneath the player's feet!
+ * Floor tiles that suddenly slide apart or retract out from beneath the player's feet!
  */
 data class SlidingFloorTrap(
   val id: Int,
@@ -267,6 +325,8 @@ data class SlidingFloorTrap(
   val vanishWhenDone: Boolean = false,
   val activationDelay: Float = 0f,
   val returnAfterDelay: Float = 0f,
+  val triggerOnJump: Boolean = false,
+  val triggerAfterPassX: Float? = null,
   var x: Float = startX,
   var y: Float = startY,
   var dx: Float = 0f,
@@ -297,6 +357,7 @@ data class RushingHazard(
   val triggerYMin: Float = 0f,
   val triggerYMax: Float = 13f,
   val triggeredBySwitchId: Int? = null,
+  val triggerOnJump: Boolean = false,
   val speed: Float = 10.5f,
   var armed: Boolean = true,
   var x: Float = startX,
@@ -309,8 +370,7 @@ data class RushingHazard(
 
 /**
  * Invisible decision zone enabling multi-possibility chambers where the player's
- * chosen route (low vs high, left vs right, pre- vs post-checkpoint) dynamically
- * arms or disarms traps elsewhere in the room.
+ * chosen route dynamically mutates traps, gates, platforms, twists, or doors.
  */
 data class RouteDecisionZone(
   val id: Int,
@@ -330,7 +390,16 @@ data class RouteDecisionZone(
   val disarmsRusherIds: List<Int> = emptyList(),
   val armsFallingIds: List<Int> = emptyList(),
   val disarmsFallingIds: List<Int> = emptyList(),
+  val opensGateIds: List<Int> = emptyList(),
+  val closesGateIds: List<Int> = emptyList(),
+  val solidifiesReactiveIds: List<Int> = emptyList(),
+  val movesDoorToX: Float? = null,
+  val movesDoorToY: Float? = null,
   val revealsDoor: Boolean = false,
+  val unlocksDoor: Boolean = false,
+  val locksDoor: Boolean = false,
+  val triggersEnvTwist: EnvTwist = EnvTwist.NONE,
+  val twistDuration: Float = 3.0f,
   val popupText: String = "",
   var triggered: Boolean = false,
 )
@@ -340,12 +409,10 @@ enum class EnvTwist {
   REVERSE_CONTROLS,
   LOW_GRAVITY,
   LOW_FRICTION,
+  HIGH_GRAVITY,
+  SUPER_SPEED,
 }
 
-/**
- * Unexpected environmental zone (reverse controls, low-gravity float, etc.)
- * Always clearly telegraphed on HUD and ends safely so players laugh and adapt!
- */
 data class EnvZone(
   val id: Int,
   val xMin: Float,
@@ -379,12 +446,31 @@ data class PopupText(
   val maxLife: Float,
 )
 
+enum class DecorBehavior {
+  STATIC,
+  FLIP_SIGN,         // Misleading signpost flips arrow on approach
+  BUSH_BOUNCE,       // Harmless-looking bush bounces player upward like a spring!
+  BUSH_RUN_AWAY,     // Bush scurries sideways revealing hidden switch or spike underneath
+  BUSH_AMBUSH,       // Bush lunges toward target on approach!
+  SIGN_FALL_DOWN,    // Sign collapses on approach ("LIAR!")
+}
+
 data class DecorProp(
   val x: Float,
   val y: Float,
   val kind: DecorKind,
-  val flipsOnApproach: Boolean = false, // Signpost playfully rotates to point the other way!
+  val flipsOnApproach: Boolean = false,
+  val behavior: DecorBehavior = if (flipsOnApproach) DecorBehavior.FLIP_SIGN else DecorBehavior.STATIC,
+  val runOffsetX: Float = 2.5f,
+  val popupText: String = "",
+  val revealsSwitchId: Int? = null,
+  val armsHiddenSpikeIds: List<Int> = emptyList(),
+  var currentX: Float = x,
+  var currentY: Float = y,
   var flipped: Boolean = false,
+  var triggered: Boolean = false,
+  var anim: Float = 0f,
+  var deadly: Boolean = false,
 )
 
 enum class DecorKind {
@@ -392,4 +478,6 @@ enum class DecorKind {
   SIGN_RIGHT,
   SIGN_LEFT,
   SIGN_UP,
+  SIGN_WAIT,
+  SIGN_SKULL,
 }
