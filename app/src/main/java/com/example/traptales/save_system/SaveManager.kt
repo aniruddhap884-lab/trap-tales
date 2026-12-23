@@ -7,6 +7,8 @@ class SaveManager(context: Context) {
   private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
   fun load(): SaveData {
+    ensureCampaignMigration()
+
     val unlocked = prefs.getStringSet(KEY_UNLOCKED, setOf("1"))
       ?.mapNotNull { it.toIntOrNull() }
       ?.toSet()
@@ -111,11 +113,12 @@ class SaveManager(context: Context) {
   }
 
   fun resetProgress(): SaveData {
-    val keepSfx = prefs.getBoolean(KEY_SFX_ENABLED, true)
-    val keepMusic = prefs.getBoolean(KEY_MUSIC_ENABLED, true)
+    val keepSfx = resolveSfxEnabled()
+    val keepMusic = resolveMusicEnabled()
     val keepHaptics = prefs.getBoolean(KEY_HAPTICS_ENABLED, true)
     val keepAuto = prefs.getBoolean(KEY_AUTO_RESPAWN, true)
     prefs.edit().clear()
+      .putInt(KEY_CAMPAIGN_VERSION, CURRENT_CAMPAIGN_VERSION)
       .putBoolean(KEY_SFX_ENABLED, keepSfx)
       .putBoolean(KEY_MUSIC_ENABLED, keepMusic)
       .putBoolean(KEY_MUTED, !keepSfx && !keepMusic)
@@ -125,8 +128,48 @@ class SaveManager(context: Context) {
     return load()
   }
 
+  private fun resolveSfxEnabled(): Boolean {
+    val legacyMuted = prefs.getBoolean(KEY_MUTED, false)
+    return if (prefs.contains(KEY_SFX_ENABLED)) prefs.getBoolean(KEY_SFX_ENABLED, true) else !legacyMuted
+  }
+
+  private fun resolveMusicEnabled(): Boolean {
+    val legacyMuted = prefs.getBoolean(KEY_MUTED, false)
+    return if (prefs.contains(KEY_MUSIC_ENABLED)) prefs.getBoolean(KEY_MUSIC_ENABLED, true) else !legacyMuted
+  }
+
+  /**
+   * Migrates saves from the removed 50-level campaign (no campaign_version or < 2)
+   * safely to the 100-level campaign by wiping obsolete stage progression/times/deaths
+   * while preserving player settings (SFX, music, haptics, auto-respawn).
+   */
+  private fun ensureCampaignMigration() {
+    val storedVersion = prefs.getInt(KEY_CAMPAIGN_VERSION, 1)
+    if (storedVersion >= CURRENT_CAMPAIGN_VERSION) return
+
+    val keepSfx = resolveSfxEnabled()
+    val keepMusic = resolveMusicEnabled()
+    val keepHaptics = prefs.getBoolean(KEY_HAPTICS_ENABLED, true)
+    val keepAuto = prefs.getBoolean(KEY_AUTO_RESPAWN, true)
+
+    prefs.edit().clear()
+      .putInt(KEY_CAMPAIGN_VERSION, CURRENT_CAMPAIGN_VERSION)
+      .putStringSet(KEY_UNLOCKED, setOf("1"))
+      .putStringSet(KEY_COMPLETED, emptySet())
+      .putInt(KEY_CURRENT_LEVEL, 1)
+      .putInt(KEY_TOTAL_DEATHS, 0)
+      .putBoolean(KEY_SFX_ENABLED, keepSfx)
+      .putBoolean(KEY_MUSIC_ENABLED, keepMusic)
+      .putBoolean(KEY_MUTED, !keepSfx && !keepMusic)
+      .putBoolean(KEY_HAPTICS_ENABLED, keepHaptics)
+      .putBoolean(KEY_AUTO_RESPAWN, keepAuto)
+      .apply()
+  }
+
   companion object {
     private const val PREFS_NAME = "trap_tales_save_v1"
+    private const val KEY_CAMPAIGN_VERSION = "campaign_version"
+    const val CURRENT_CAMPAIGN_VERSION = 2
     private const val KEY_UNLOCKED = "unlocked_levels"
     private const val KEY_COMPLETED = "completed_levels"
     private const val KEY_CURRENT_LEVEL = "current_level"

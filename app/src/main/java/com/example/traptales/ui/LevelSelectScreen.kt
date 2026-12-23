@@ -71,7 +71,7 @@ import com.example.ui.theme.TextDim
 import com.example.ui.theme.VoidInk
 
 /**
- * 10-World × 5-Stage flat minimalist Level Devil-style selector (50 stages total).
+ * 10-World × 10-Stage flat minimalist Level Devil-style selector (100 levels total).
  * Each stage card displays a crisp miniature silhouette chamber using its real world palette.
  */
 @Composable
@@ -180,25 +180,35 @@ fun LevelSelectScreen(
           .fillMaxWidth(),
       ) { worldId ->
         val stages = remember(worldId) { LevelRegistry.levelsForWorld(worldId) }
-        Row(
+        val rows = remember(stages) { stages.chunked(5) }
+        Column(
           modifier = Modifier
             .fillMaxSize()
             .padding(vertical = 2.dp),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalAlignment = Alignment.CenterVertically,
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          stages.forEach { lvl ->
-            StageTileCard(
-              level = lvl,
-              unlocked = saveData.isUnlocked(lvl.id),
-              completed = saveData.isCompleted(lvl.id),
-              bestTime = saveData.bestTime(lvl.id),
-              onSelect = { onSelectLevel(lvl.id) },
+          rows.forEach { rowStages ->
+            Row(
               modifier = Modifier
-                .weight(1f)
-                .fillMaxSize()
-                .testTag("level_card_${lvl.id}"),
-            )
+                .fillMaxWidth()
+                .weight(1f),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              rowStages.forEach { lvl ->
+                StageTileCard(
+                  level = lvl,
+                  unlocked = saveData.isUnlocked(lvl.id),
+                  completed = saveData.isCompleted(lvl.id),
+                  bestTime = saveData.bestTime(lvl.id),
+                  onSelect = { onSelectLevel(lvl.id) },
+                  modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize()
+                    .testTag("level_card_${lvl.id}"),
+                )
+              }
+            }
           }
         }
       }
@@ -247,7 +257,7 @@ private fun StageTileCard(
         role = Role.Button,
         onClick = onSelect,
       )
-      .padding(8.dp),
+      .padding(horizontal = 6.dp, vertical = 5.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.SpaceBetween,
   ) {
@@ -258,7 +268,7 @@ private fun StageTileCard(
     ) {
       Text(
         text = level.id.toString().padStart(2, '0'),
-        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 18.sp),
+        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 14.sp),
         color = if (unlocked) CoinGold else LockedGray,
       )
       val statusText = when {
@@ -274,13 +284,13 @@ private fun StageTileCard(
             borderBottom = VoidInk,
             outline = borderCol,
             shadowDepthDp = 0.dp,
-            outlineDp = 1.5.dp,
+            outlineDp = 1.dp,
           )
-          .padding(horizontal = 6.dp, vertical = 2.dp),
+          .padding(horizontal = 4.dp, vertical = 1.dp),
       ) {
         Text(
           text = statusText,
-          style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold),
+          style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold),
           color = if (unlocked) CreamWhite else TextDim,
         )
       }
@@ -290,25 +300,25 @@ private fun StageTileCard(
       modifier = Modifier
         .fillMaxWidth()
         .weight(1f)
-        .padding(vertical = 6.dp)
+        .padding(vertical = 3.dp)
         .pixelBevelBox(
           fill = VoidInk,
           borderTop = VoidInk,
           borderBottom = VoidInk,
           outline = VoidInk,
           shadowDepthDp = 0.dp,
-          outlineDp = 2.dp,
+          outlineDp = 1.5.dp,
         )
-        .padding(2.dp),
+        .padding(1.5.dp),
     ) {
       MinimalStagePreview(level = level, unlocked = unlocked, modifier = Modifier.fillMaxSize())
       if (!unlocked) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-          Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            PixelIcon(glyph = PixelGlyph.LOCK, color = CreamWhite, modifier = Modifier.size(24.dp))
+          Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            PixelIcon(glyph = PixelGlyph.LOCK, color = CreamWhite, modifier = Modifier.size(16.dp))
             Text(
               text = stringResource(R.string.hint_clear_prev, level.id - 1),
-              style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+              style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
               color = CoinGold,
             )
           }
@@ -319,11 +329,11 @@ private fun StageTileCard(
     Column(
       modifier = Modifier.fillMaxWidth(),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(2.dp),
+      verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
       Text(
         text = level.title,
-        style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
+        style = MaterialTheme.typography.labelLarge.copy(fontSize = 9.sp),
         color = if (unlocked) CreamWhite else TextDim,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -331,7 +341,7 @@ private fun StageTileCard(
       )
       Text(
         text = bestTime?.let { formatTimerCompact(it) } ?: "--:--",
-        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
         color = if (bestTime != null) SkyCyan else TextDim,
       )
     }

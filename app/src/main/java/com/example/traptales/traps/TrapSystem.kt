@@ -712,6 +712,31 @@ class TrapSystem {
           if (door.hiddenUntilDecoyId == dd.id) {
             door.hiddenUntilDecoyId = null
           }
+          setSlidingFloorsArmed(slidingFloors, dd.armsSlidingFloorIds, true)
+          setHiddenSpikesArmed(hiddenSpikes, dd.armsHiddenSpikeIds, true)
+          val linkedSwitchId = dd.triggersSwitchId
+          if (linkedSwitchId != null) {
+            for (sw in switches) {
+              if (sw.id == linkedSwitchId && !sw.pressed) {
+                sw.revealed = true
+                sw.pressed = true
+                for (g in gates) {
+                  if (g.id == sw.targetGateId) g.open = true
+                }
+                setSlidingFloorsArmed(slidingFloors, sw.disarmsSlidingFloorIds, false)
+                setHiddenSpikesArmed(hiddenSpikes, sw.disarmsHiddenSpikeIds, false)
+                setRushersArmed(rushers, sw.disarmsRusherIds, false)
+                if (sw.revealsHiddenDoor && door.hiddenUntilDecoyId != null) {
+                  door.hiddenUntilDecoyId = null
+                }
+                if (door.requiredSwitchId == sw.id) {
+                  door.unlocked = true
+                }
+                sfx.add(SfxType.SWITCH)
+                popups.add(Triple(sw.x + 0.5f, sw.y - 0.35f, sw.revealsPopup))
+              }
+            }
+          }
         } else {
           dd.x = dd.baseX + dd.runOffsetX * dd.anim
           dd.y = dd.baseY - abs(sin(dd.anim * PI.toFloat() * 2f)) * 0.5f

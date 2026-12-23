@@ -109,12 +109,12 @@ class TrapTalesUiFlowTest {
     assertFalse(reloaded.hapticsEnabled)
     assertFalse(reloaded.autoRespawn)
 
-    // Record progress including World 10 Stage 50 then wipe via resetProgress — settings must stay intact!
-    saveManager.recordLevelComplete(1, clearTimeSec = 12.4f, totalLevels = 50)
-    saveManager.recordLevelComplete(50, clearTimeSec = 18.2f, totalLevels = 50)
+    // Record progress including World 10 Stage 100 then wipe via resetProgress — settings must stay intact!
+    saveManager.recordLevelComplete(1, clearTimeSec = 12.4f, totalLevels = 100)
+    saveManager.recordLevelComplete(100, clearTimeSec = 18.2f, totalLevels = 100)
     val savedHigh = saveManager.load()
-    assertTrue("Stage 50 completion persists", savedHigh.isCompleted(50))
-    assertEquals(18.2f, savedHigh.bestTime(50) ?: 0f, 0.01f)
+    assertTrue("Stage 100 completion persists", savedHigh.isCompleted(100))
+    assertEquals(18.2f, savedHigh.bestTime(100) ?: 0f, 0.01f)
     saveManager.recordDeath()
     engine.resetProgress()
     val afterReset = saveManager.load()
@@ -173,5 +173,52 @@ class TrapTalesUiFlowTest {
 
     engine.pauseGame()
     assertFalse("Phase transition invalidates previous HUD snapshot", engine.matchesHudSnapshot(initial))
+  }
+
+  @Test
+  fun legacyFiftyLevelSaveMigratesCleanlyWhileKeepingSettings() {
+    val prefs = context.getSharedPreferences("trap_tales_save_v1", Context.MODE_PRIVATE)
+    prefs.edit().clear()
+      .putStringSet("unlocked_levels", setOf("1", "25", "50"))
+      .putStringSet("completed_levels", setOf("1", "25", "50"))
+      .putInt("current_level", 50)
+      .putInt("total_deaths", 42)
+      .putFloat("time_lvl_50", 14.5f)
+      .putBoolean("sfx_enabled", false)
+      .putBoolean("music_enabled", true)
+      .putBoolean("haptics_enabled", false)
+      .putBoolean("auto_respawn", false)
+      .commit()
+
+    val migrated = saveManager.load()
+    assertEquals("Current level resets to 1", 1, migrated.currentLevel)
+    assertEquals("Unlocked resets to {1}", setOf(1), migrated.unlockedLevels)
+    assertTrue("Completed levels cleared on migration", migrated.completedLevels.isEmpty())
+    assertTrue("Best times cleared on migration", migrated.bestTimeByLevel.isEmpty())
+    assertEquals("Total deaths reset on migration", 0, migrated.totalDeaths)
+    assertFalse("SFX preference preserved", migrated.sfxEnabled)
+    assertTrue("Music preference preserved", migrated.musicEnabled)
+    assertFalse("Haptics preference preserved", migrated.hapticsEnabled)
+    assertFalse("Auto-respawn preference preserved", migrated.autoRespawn)
+    assertEquals(
+      "Campaign version stamped to current",
+      SaveManager.CURRENT_CAMPAIGN_VERSION,
+      prefs.getInt("campaign_version", 0),
+    )
+  }
+
+  @Test
+  fun fullHundredLevelProgressionUnlocksSequentiallyToStage100() {
+    var data = saveManager.load()
+    assertEquals(setOf(1), data.unlockedLevels)
+
+    for (lvl in 1..100) {
+      data = saveManager.recordLevelComplete(lvl, clearTimeSec = 10f + lvl * 0.1f, totalLevels = 100)
+      val expectedNext = (lvl + 1).coerceAtMost(100)
+      assertTrue("Stage $lvl marked completed", data.isCompleted(lvl))
+      assertTrue("Stage $expectedNext unlocked after clearing $lvl", data.isUnlocked(expectedNext))
+    }
+    assertEquals(100, data.completedLevels.size)
+    assertEquals(100, data.currentLevel)
   }
 }
